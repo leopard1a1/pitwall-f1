@@ -5,6 +5,7 @@ using PitWall.Engine;
 using PitWall.Server.Security;
 using PitWall.Server.Telemetry;
 using PitWall.Storage;
+using PitWall.Telemetry;
 
 namespace PitWall.Server.RacePlan;
 
@@ -287,7 +288,9 @@ public sealed class RacePlanService(
             source,
             now,
             RacePlanEngine.FixedDisclaimer,
-            thresholds);
+            thresholds,
+            GameSemanticsCatalog.For(prepared.Game)
+                .DescribeActualTyre(session.TyreCompound ?? 0, 0));
         plans.Save(version, now);
         _lastEvaluated[sessionId] = now;
         return StateFromContext(context, true, now);

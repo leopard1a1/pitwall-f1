@@ -31,6 +31,7 @@ function raceStatus(
       lastLapMs: null,
       bestLapMs: null,
       tyreCompound: 17,
+      tyreCompoundName: "C4",
       tyreAgeLaps: 1,
       fuelKg: 20,
       trackTemperatureC: 33,

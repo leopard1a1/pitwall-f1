@@ -130,6 +130,37 @@ public sealed class F125CodecTests
         Assert.False(registry.Decode(GameTitle.F1_23, F125PacketBuilder.Session()).Success);
     }
 
+    [Fact]
+    public void Shared_semantics_adapter_freezes_existing_f125_labels_tyres_and_event_meaning()
+    {
+        var semantics = GameSemanticsCatalog.For(GameTitle.F1_25);
+
+        Assert.Equal("正赛", semantics.DescribeSessionType(15));
+        Assert.Equal("冲刺排位", semantics.DescribeSessionType(10));
+        Assert.Equal("计时赛", semantics.DescribeSessionType(18));
+        Assert.Equal("50%", semantics.DescribeRaceLength(4, 20));
+        Assert.Equal("完整", semantics.DescribeRaceLength(7, 20));
+        Assert.Equal("上海国际赛车场", semantics.ResolveTrack(1));
+        Assert.Equal("巴林国际赛道", semantics.ResolveTrack(2));
+        Assert.Equal("C4", semantics.DescribeActualTyre(17, 17));
+        Assert.Equal("雨胎（半雨）", semantics.DescribeActualTyre(7, 7));
+        Assert.Equal("雨胎（全雨）", semantics.DescribeActualTyre(8, 8));
+        Assert.Equal("未知", semantics.DescribeActualTyre(21, 17));
+
+        var deployed = semantics.DescribeEvent(new RaceEventData("SCAR", 2, 0, null));
+        Assert.Equal(TelemetryEventKind.VirtualSafetyCarDeployed, deployed.Kind);
+        Assert.Equal("SafetyCar", deployed.StoredType);
+        Assert.Equal((byte)2, deployed.SafetyCarStatus);
+        var cleared = semantics.DescribeEvent(new RaceEventData("SCAR", 1, 2, null));
+        Assert.Equal(TelemetryEventKind.SafetyCarCleared, cleared.Kind);
+        Assert.Equal((byte)0, cleared.SafetyCarStatus);
+        var normal = semantics.DescribeEvent(new RaceEventData("SCAR", 1, 0, null));
+        Assert.Equal(TelemetryEventKind.SafetyCarDeployed, normal.Kind);
+        Assert.Equal((byte)1, normal.SafetyCarStatus);
+        Assert.Equal("SessionEnded", semantics.DescribeEvent(new RaceEventData("SEND", null, null, null)).StoredType);
+        Assert.Null(semantics.DescribeEvent(new RaceEventData("F125_UNKNOWN", null, null, null)).StoredType);
+    }
+
     private DecodedPacket Decode(byte[] packet)
     {
         var result = _codec.Decode(packet);
@@ -137,4 +168,3 @@ public sealed class F125CodecTests
         return result.Packet!;
     }
 }
-

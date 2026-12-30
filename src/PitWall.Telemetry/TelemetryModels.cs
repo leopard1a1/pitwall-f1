@@ -90,7 +90,7 @@ public sealed record FinalClassificationEntry(
     byte Points,
     byte NumberOfPitStops,
     byte ResultStatus,
-    byte ResultReason,
+    byte? ResultReason,
     uint BestLapTimeMs);
 
 public sealed record FinalClassificationData(byte NumberOfCars, IReadOnlyList<FinalClassificationEntry> Entries);

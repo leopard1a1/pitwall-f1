@@ -579,7 +579,11 @@ function SessionDetail({
                     <th scope="row">{lap.lapNumber}</th>
                     <td>{formatLapMs(lap.lapTimeMs)}</td>
                     <td>{lap.valid ? "有效" : "无效"}</td>
-                    <td>{lap.actualTyreCompound === 0 ? "未知" : tyreLabel(lap.actualTyreCompound)} · {lap.tyresAgeLaps} 圈</td>
+                    <td>
+                      {lap.actualTyreCompound === 0 && !lap.tyreCompoundName
+                        ? "未知"
+                        : lap.tyreCompoundName ?? tyreLabel(lap.actualTyreCompound)} · {lap.tyresAgeLaps} 圈
+                    </td>
                     <td>{lap.fuelRemainingKg === null ? "未知" : `${lap.fuelRemainingKg.toFixed(1)} kg`}</td>
                     <td>{dateTime(lap.completedAt)}</td>
                   </tr>

@@ -25,6 +25,7 @@ internal sealed class StartupSettingsForm : Form
     private readonly NumericUpDown _webPort;
     private readonly NumericUpDown _telemetryPort;
     private readonly ComboBox _game;
+    private readonly Label _gameHint;
     private readonly Label _errorLabel;
 
     public StartupSettingsForm(PitWallSettings current)
@@ -57,19 +58,17 @@ internal sealed class StartupSettingsForm : Form
             Width = 240,
             AccessibleName = "游戏",
         };
-        _game.Items.AddRange(
-        [
-            "F1 25 · 实时遥测",
-            "F1 24 · 本地方案",
-            "F1 23 · 本地方案",
-        ]);
-        _game.SelectedIndex = current.DefaultGame switch
+        var support = TelemetrySupportCatalog.Default;
+        _game.Items.AddRange(support.Games.Select(item => (object)support.DescribeOption(item.Game)).ToArray());
+        _game.SelectedIndex = support.IndexOf(current.DefaultGame);
+        _gameHint = Label(support.DescribeHint(current.DefaultGame), 24, 153, 490, 30, 8.5f, FontStyle.Regular, Amber);
+        _game.SelectedIndexChanged += (_, _) =>
         {
-            GameTitle.F1_24 => 1,
-            GameTitle.F1_23 => 2,
-            _ => 0,
+            if (_game.SelectedIndex >= 0)
+            {
+                _gameHint.Text = support.DescribeHint(support.GameAt(_game.SelectedIndex));
+            }
         };
-        var gameHint = Label("F1 25 已支持实时解码；F1 24/23 暂仅支持本地方案默认游戏。", 24, 153, 490, 20, 8.5f, FontStyle.Regular, Amber);
         var webLabel = Label("网页访问端口（TCP）", 24, 187, 210, 24, 10f, FontStyle.Regular, TextColor);
         _webPort = PortInput(current.WebPort, 240, 183, "WebPort");
         var telemetryLabel = Label("游戏数据端口（UDP）", 24, 227, 210, 24, 10f, FontStyle.Regular, TextColor);
@@ -83,7 +82,7 @@ internal sealed class StartupSettingsForm : Form
         CancelButton = cancel;
         Controls.AddRange(
         [
-            title, hint, rangeHint, gameLabel, _game, gameHint, webLabel, _webPort,
+            title, hint, rangeHint, gameLabel, _game, _gameHint, webLabel, _webPort,
             telemetryLabel, _telemetryPort, _errorLabel, start, cancel,
         ]);
     }
@@ -149,12 +148,7 @@ internal sealed class StartupSettingsForm : Form
     {
         var web = (int)_webPort.Value;
         var telemetry = (int)_telemetryPort.Value;
-        var game = _game.SelectedIndex switch
-        {
-            1 => GameTitle.F1_24,
-            2 => GameTitle.F1_23,
-            _ => GameTitle.F1_25,
-        };
+        var game = TelemetrySupportCatalog.Default.GameAt(_game.SelectedIndex);
         var changed = web != _current.WebPort ||
             telemetry != _current.TelemetryPort ||
             game != _current.DefaultGame;

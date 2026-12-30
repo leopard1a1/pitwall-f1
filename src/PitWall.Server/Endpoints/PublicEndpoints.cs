@@ -17,6 +17,7 @@ public static class PublicEndpoints
         app.MapGet("/api/v1/bootstrap", (
             HttpContext context,
             SettingsService settings,
+            TelemetrySupportCatalog telemetrySupport,
             IAccessPolicy policy,
             ServerSecurityState security) =>
         {
@@ -30,7 +31,8 @@ public static class PublicEndpoints
                 DisclaimerCatalog.ProductName,
                 DisclaimerCatalog.Subtitle,
                 DisclaimerCatalog.AppVersion,
-                DisclaimerCatalog.HasProductionBrandAssets);
+                DisclaimerCatalog.HasProductionBrandAssets,
+                telemetrySupport.ToDto());
             return Results.Ok(response);
         });
 

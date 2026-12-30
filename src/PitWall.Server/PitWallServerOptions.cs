@@ -14,4 +14,7 @@ public sealed record PitWallServerOptions
     public bool IsPackagedBuild { get; init; }
     public bool SimulatedTelemetry { get; init; }
     public Action? RestartApplication { get; init; }
+    // Test hosts may inject a validated catalog. Shipped programs leave this null and use the
+    // compiled default; no setting, request, environment variable or shipped argument can set it.
+    public TelemetrySupportCatalog? TelemetrySupport { get; init; }
 }

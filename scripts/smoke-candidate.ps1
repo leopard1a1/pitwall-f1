@@ -1,5 +1,5 @@
 param(
-    [string]$Version = "1.0.0",
+    [string]$Version = "1.0.1",
     [int]$TimeoutSeconds = 45,
     [int]$WebPort = 0
 )
@@ -76,6 +76,16 @@ try {
     $boot = $bootstrapResponse.Content | ConvertFrom-Json
     if ($boot.isHost -ne $true) { throw "Bootstrap isHost was not true on loopback." }
     if ($boot.confirmation.confirmed -ne $false) { throw "Expected first-run disclaimer to be unconfirmed in the isolated data directory." }
+    if ($boot.appVersion -ne $Version) { throw "Candidate appVersion '$($boot.appVersion)' does not match $Version." }
+    $games = @($boot.telemetryGames)
+    if ($games.Count -ne 3) { throw "Bootstrap should expose exactly three telemetry support entries." }
+    $live = @($games | Where-Object { $_.liveTelemetryEnabled -eq $true } | ForEach-Object { $_.game })
+    if (($live -join ',') -ne 'F1_25,F1_23') { throw "Production support gate must enable F1 25 and signed F1 23, got: $($live -join ',')." }
+    $f124 = $games | Where-Object { $_.game -eq 'F1_24' }
+    if ($f124.supportKind -ne 'LocalPlan' -or
+        $f124.optionLabel -notmatch '^F1 24 ') {
+        throw "Production bootstrap labels do not match local-plan gate."
+    }
 
     $match = [regex]::Match($content, '/assets/index-[A-Za-z0-9_-]+\.js')
     if (-not $match.Success) { throw "No built index JS reference found in index.html." }
@@ -89,6 +99,7 @@ try {
 
     Write-Host "Home page: HTTP 200 ($($index.RawContentLength) bytes)"
     Write-Host "Bootstrap: HTTP 200, isHost=$($boot.isHost), confirmed=$($boot.confirmation.confirmed)"
+    Write-Host "Version/support: $($boot.appVersion), live=$($live -join ','), F1 24=LocalPlan"
     Write-Host "Built JS asset: $($match.Value) HTTP 200 ($(([string]$asset.Content).Length) chars)"
     Write-Host "Isolated data directory initialised: $dataDir"
     Write-Host "Candidate dist file count unchanged: $distBefore"

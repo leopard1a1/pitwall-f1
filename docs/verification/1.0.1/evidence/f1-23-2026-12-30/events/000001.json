@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "01a2c673e5eb76d2946c414c3b212267",
+  "sessionId": "01a2c673e5cc7fa2aa2a9993c3cfdaae",
+  "sequence": 1,
+  "type": "SessionDetected",
+  "occurredAt": "2026-12-30T10:16:53.9425302+00:00",
+  "detail": "udp:F1_23",
+  "simulated": false,
+  "source": "GameReading"
+}

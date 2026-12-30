@@ -390,9 +390,9 @@ export function RacePlanPanel({ csrfToken }: { csrfToken: string }) {
             <div>
               <dt>实际轮胎</dt>
               <dd>
-                {current.actualTyreCompound === null
+                {current.actualTyreCompound === null && !current.actualTyreCompoundName
                   ? "未知"
-                  : tyreLabel(current.actualTyreCompound)}
+                  : current.actualTyreCompoundName ?? tyreLabel(current.actualTyreCompound)}
                 {" · "}
                 {current.tyreAgeLaps === null ? "年龄未知" : `年龄 ${current.tyreAgeLaps} 圈`}
               </dd>

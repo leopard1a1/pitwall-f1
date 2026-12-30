@@ -7,6 +7,12 @@ public enum GameTitle
     F1_23,
 }
 
+public enum TelemetrySupportKind
+{
+    LocalPlan,
+    LiveTelemetry,
+}
+
 public enum RaceKind
 {
     Sprint,
@@ -40,4 +46,3 @@ public enum SamePerformanceState
     Enabled,
     Disabled,
 }
-

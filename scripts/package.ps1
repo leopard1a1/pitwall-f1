@@ -1,5 +1,5 @@
 param(
-    [string]$Version = "1.0.0",
+    [string]$Version = "1.0.1",
     [switch]$SkipWebBuild,
     [switch]$VerifyOnly
 )
@@ -130,10 +130,11 @@ if (-not $VerifyOnly) {
         entryPoint = "PitWall.exe"
         runtimesRequired = @("Microsoft.NETCore.App 10.0.0", "Microsoft.WindowsDesktop.App 10.0.0", "Microsoft.AspNetCore.App 10.0.0")
         devArtifactsExcluded = @("PitWall.ProtocolLab", "PitWall.TestHost", "csproj", "source maps", "node_modules", "test projects")
-        brandIcon = "DEV placeholder (licensed legacy icon pending; release blocker)"
+        brandIcon = "PitWall brand assets imported from the predecessor project; publication authorization still to be confirmed"
         externalGatesNotSigned = @(
             "real F1 25 capture verification",
-            "real F1 24 / F1 23 game verification and codecs",
+            "real F1 24 capture verification (F1 24 remains LocalPlan)",
+            "F1 23 complete real-game scenario matrix (limited owner signoff enables live; full laps/pit/final classification/practice/sprint/wet/SC not covered)",
             "clean Windows 10/11 install and run",
             "licensed legacy brand icon",
             "real AI endpoint and voice hardware verification",

@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import type { BootstrapResponse, TelemetryStatusDto } from "../api/contracts";
+import type {
+  BootstrapResponse,
+  GameTelemetrySupportDto,
+  TelemetryStatusDto,
+} from "../api/contracts";
 import { useHostSettings, useTelemetryStatus } from "../api/queries";
 import { useUiStore } from "../state/uiStore";
 import { LiveTelemetryBridge } from "../telemetry/LiveTelemetryBridge";
-import { emptyTelemetry, gameLabel, weatherLabel } from "../telemetry/presentation";
+import { emptyTelemetry, gameOptionLabel, gameSupport, weatherLabel } from "../telemetry/presentation";
 import { BrandMark } from "../ui/BrandMark";
 import { EngineerPanel } from "../ui/EngineerPanel";
 import { Icon, type IconName } from "../ui/Icon";
@@ -48,7 +52,11 @@ function Clock() {
   );
 }
 
-function channelHint(telemetry: TelemetryStatusDto): string {
+function channelHint(
+  telemetry: TelemetryStatusDto,
+  support?: GameTelemetrySupportDto,
+): string {
+  if (support && !support.liveTelemetryEnabled) return "本地方案 · 未启用实时遥测";
   if (!telemetry.receiving) return "尚未开始接收";
   switch (telemetry.connectionState) {
     case "Connected":
@@ -63,10 +71,12 @@ function channelHint(telemetry: TelemetryStatusDto): string {
 function NavContent({
   compact = false,
   telemetry,
+  support,
   isHost = false,
 }: {
   compact?: boolean;
   telemetry: TelemetryStatusDto;
+  support?: GameTelemetrySupportDto;
   isHost?: boolean;
 }) {
   return (
@@ -95,9 +105,9 @@ function NavContent({
               游戏通道
             </div>
             <div className={styles.channelValue}>
-              {gameLabel(telemetry.game)} · UDP {telemetry.port || 20777}
+              {support?.optionLabel ?? gameOptionLabel([], telemetry.game)} · UDP {telemetry.port || 20777}
             </div>
-            <div className={styles.channelHint}>{channelHint(telemetry)}</div>
+            <div className={styles.channelHint}>{channelHint(telemetry, support)}</div>
           </div>
           {isHost && (
             <NavLink to="/records" className={styles.secondaryLink}>
@@ -132,6 +142,7 @@ export function AppShell({ bootstrap }: { bootstrap: BootstrapResponse }) {
   const navigate = useNavigate();
   const telemetryQuery = useTelemetryStatus();
   const telemetry = telemetryQuery.data ?? emptyTelemetry();
+  const support = gameSupport(bootstrap.telemetryGames, telemetry.game);
   const session = telemetry.session;
   const settingsQuery = useHostSettings(bootstrap.isHost);
   const autoSwitchResolved = !bootstrap.isHost || !settingsQuery.isLoading;
@@ -240,7 +251,7 @@ export function AppShell({ bootstrap }: { bootstrap: BootstrapResponse }) {
         <div className={styles.context} aria-label="当前比赛上下文">
           <span className={styles.contextItem}>
             <small>游戏</small>
-            <strong>{gameLabel(telemetry.game)}</strong>
+            <strong>{support?.optionLabel ?? gameOptionLabel(bootstrap.telemetryGames, telemetry.game)}</strong>
           </span>
           <span className={styles.contextItem}>
             <small>赛道</small>
@@ -272,14 +283,14 @@ export function AppShell({ bootstrap }: { bootstrap: BootstrapResponse }) {
             <span>工程师</span>
           </button>
           <span className={styles.connection}>
-            <TelemetryStatusPill status={telemetry} />
+            <TelemetryStatusPill status={telemetry} support={support} />
           </span>
           <Clock />
         </div>
       </header>
 
       <aside className={styles.sidebar} aria-label="侧栏">
-        <NavContent telemetry={telemetry} isHost={bootstrap.isHost} />
+        <NavContent telemetry={telemetry} support={support} isHost={bootstrap.isHost} />
       </aside>
 
       <main id="main-content" className={styles.main} tabIndex={-1}>
@@ -335,6 +346,7 @@ export function AppShell({ bootstrap }: { bootstrap: BootstrapResponse }) {
                   isHost={bootstrap.isHost}
                   csrfToken={bootstrap.csrfToken}
                   telemetry={telemetry}
+                  telemetrySupport={support}
                 />
               }
             />

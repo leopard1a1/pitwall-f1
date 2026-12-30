@@ -27,7 +27,8 @@ public sealed record SessionSnapshot(
     IReadOnlyList<TelemetryPitEntryDto>? PlayerPitEntries,
     IReadOnlyList<TelemetryRetirementDto>? Retirements,
     IReadOnlyList<uint>? RecentValidLapTimesMs,
-    IReadOnlyList<decimal>? RecentFuelSamplesKgPerLap)
+    IReadOnlyList<decimal>? RecentFuelSamplesKgPerLap,
+    string? TyreCompoundName = null)
 {
     public static SessionSnapshot Empty { get; } = new(
         null, false, false, "待识别", "未设置", "未设置", 0, 0, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
@@ -188,6 +189,9 @@ public sealed class SessionAssembler
                 _snapshot = _snapshot with
                 {
                     TyreCompound = status.ActualTyreCompound,
+                    TyreCompoundName = GameSemanticsCatalog
+                        .For(packet.Header.Game)
+                        .DescribeActualTyre(status.ActualTyreCompound, status.VisualTyreCompound),
                     TyreAgeLaps = status.TyresAgeLaps,
                     FuelKg = status.FuelInTankKg,
                 };
@@ -201,7 +205,7 @@ public sealed class SessionAssembler
 
             if (packet.Event is { } raceEvent)
             {
-                ApplyEvent(raceEvent, packet.Header.PlayerCarIndex, receivedAt);
+                ApplyEvent(packet.Header.Game, raceEvent, packet.Header.PlayerCarIndex, receivedAt);
             }
 
             if (packet.FinalClassification is { } classification)
@@ -270,12 +274,13 @@ public sealed class SessionAssembler
     private void CreateSession(DecodedPacket packet, SessionPacketData info, DateTimeOffset receivedAt)
     {
         var header = packet.Header;
+        var semantics = GameSemanticsCatalog.For(header.Game);
         var startedAt = receivedAt - TimeSpan.FromSeconds(Math.Max(0, header.SessionTimeSeconds));
         var request = new SessionCreateRequest(
             header.Game,
-            TrackNameCatalog.Resolve(info.TrackId),
-            SessionTypeCatalog.Describe(info.SessionType),
-            SessionTypeCatalog.DescribeLength(info.SessionLengthRaw, info.TotalLaps),
+            semantics.ResolveTrack(info.TrackId),
+            semantics.DescribeSessionType(info.SessionType),
+            semantics.DescribeRaceLength(info.SessionLengthRaw, info.TotalLaps),
             startedAt,
             header.SessionUid,
             _simulated,
@@ -352,14 +357,15 @@ public sealed class SessionAssembler
             return;
         }
 
+        var semantics = GameSemanticsCatalog.For(packet.Header.Game);
         _snapshot = _snapshot with
         {
             TotalLaps = session.TotalLaps,
             Weather = session.Weather,
             SafetyCarStatus = session.SafetyCarStatus,
-            TrackName = TrackNameCatalog.Resolve(session.TrackId),
-            SessionType = SessionTypeCatalog.Describe(session.SessionType),
-            RaceLength = SessionTypeCatalog.DescribeLength(session.SessionLengthRaw, session.TotalLaps),
+            TrackName = semantics.ResolveTrack(session.TrackId),
+            SessionType = semantics.DescribeSessionType(session.SessionType),
+            RaceLength = semantics.DescribeRaceLength(session.SessionLengthRaw, session.TotalLaps),
             TrackTemperatureC = session.TrackTemperatureC,
             AirTemperatureC = session.AirTemperatureC,
         };
@@ -526,34 +532,21 @@ public sealed class SessionAssembler
         _previousPlayerLap = player;
     }
 
-    private void ApplyEvent(RaceEventData raceEvent, byte playerCarIndex, DateTimeOffset receivedAt)
+    private void ApplyEvent(GameTitle game, RaceEventData raceEvent, byte playerCarIndex, DateTimeOffset receivedAt)
     {
-        _snapshot = raceEvent.Code switch
+        var meaning = GameSemanticsCatalog.For(game).DescribeEvent(raceEvent);
+        if (meaning.SafetyCarStatus is { } safetyCarStatus)
         {
-            "SCAR" when raceEvent.SecondaryValue == 1 => _snapshot with { SafetyCarStatus = 0 },
-            "SCAR" when raceEvent.SecondaryValue == 2 || raceEvent.SecondaryValue == 3 => _snapshot with { SafetyCarStatus = 0 },
-            "SCAR" when raceEvent.VehicleIndex == 2 => _snapshot with { SafetyCarStatus = 2 },
-            "SCAR" => _snapshot with { SafetyCarStatus = 1 },
-            _ => _snapshot,
-        };
-        var type = raceEvent.Code switch
-        {
-            "SCAR" => "SafetyCar",
-            "SEND" => "SessionEnded",
-            "CHQF" => "ChequeredFlag",
-            "RDFL" => "RedFlag",
-            "SSTA" => "SessionStarted",
-            "PENA" => "Penalty",
-            "RTMT" => "Retirement",
-            "FTLP" => "FastestLap",
-            _ => null,
-        };
+            _snapshot = _snapshot with { SafetyCarStatus = safetyCarStatus };
+        }
+
+        var type = meaning.StoredType;
         if (type is null || _writer is null || _writer.Manifest.Status != StoredSessionStatus.Active)
         {
             return;
         }
 
-        if (raceEvent.Code == "RTMT" &&
+        if (meaning.Kind == TelemetryEventKind.Retirement &&
             raceEvent.VehicleIndex is { } retiredCar &&
             _retirements.Any(item => item.CarIndex == retiredCar))
         {
@@ -561,7 +554,7 @@ public sealed class SessionAssembler
         }
 
         _writer.CommitEvent(type, $"{raceEvent.Code}:{raceEvent.VehicleIndex}:{raceEvent.SecondaryValue}:{raceEvent.Number}", receivedAt, _simulated, receivedAt);
-        if (raceEvent.Code == "RTMT" && raceEvent.VehicleIndex is { } car)
+        if (meaning.Kind == TelemetryEventKind.Retirement && raceEvent.VehicleIndex is { } car)
         {
             _retirementSequence++;
             _retirements.Add(new TelemetryRetirementDto(
@@ -577,7 +570,7 @@ public sealed class SessionAssembler
             _snapshot = _snapshot with { Retirements = _retirements.ToArray() };
         }
 
-        if (raceEvent.Code == "SEND")
+        if (meaning.Kind == TelemetryEventKind.SessionEnded)
         {
             FlushSegment(receivedAt);
             _writer.Close(StoredSessionStatus.Ended, receivedAt, null);

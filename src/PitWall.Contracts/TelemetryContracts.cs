@@ -37,7 +37,8 @@ public sealed record TelemetrySessionDto(
     IReadOnlyList<TelemetryPitEntryDto>? PlayerPitEntries = null,
     IReadOnlyList<TelemetryRetirementDto>? Retirements = null,
     IReadOnlyList<uint>? RecentValidLapTimesMs = null,
-    IReadOnlyList<decimal>? RecentFuelSamplesKgPerLap = null);
+    IReadOnlyList<decimal>? RecentFuelSamplesKgPerLap = null,
+    string? TyreCompoundName = null);
 
 public sealed record TelemetryStatusDto(
     bool Receiving,

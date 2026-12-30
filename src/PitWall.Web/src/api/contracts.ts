@@ -1,5 +1,19 @@
 export type GameTitle = "F1_25" | "F1_24" | "F1_23";
 export type ListenScope = "Loopback" | "Lan";
+export type TelemetrySupportKind = "LocalPlan" | "LiveTelemetry";
+
+export interface GameTelemetrySupportDto {
+  game: GameTitle;
+  displayName: string;
+  supportKind: TelemetrySupportKind;
+  liveTelemetryEnabled: boolean;
+  optionLabel: string;
+  hint: string;
+  codecVersion: string;
+  protocolSource: string;
+  syntheticFrameVerified: boolean;
+  realCaptureSigned: boolean;
+}
 
 export interface ApiError {
   code: string;
@@ -23,6 +37,7 @@ export interface BootstrapResponse {
   subtitle: string;
   appVersion: string;
   hasProductionBrandAssets: boolean;
+  telemetryGames: GameTelemetrySupportDto[];
 }
 
 export interface DisclaimerDto {
@@ -92,6 +107,7 @@ export interface TelemetrySessionDto {
   airTemperatureC: number | null;
   weather: number | null;
   safetyCarStatus: number | null;
+  tyreCompoundName?: string | null;
 }
 
 export interface TelemetryStatusDto {
@@ -511,6 +527,7 @@ export interface StoredLapDto {
   completedAt: string;
   simulated: boolean;
   source: string;
+  tyreCompoundName?: string | null;
 }
 
 export interface StoredEventDto {
@@ -694,6 +711,7 @@ export interface RacePlanVersionDto {
   totalLaps: number;
   expectedTyreAge: number | null;
   actualTyreCompound: number | null;
+  actualTyreCompoundName?: string | null;
   tyreAgeLaps: number | null;
   fuelKg: number | null;
   weather: number | null;

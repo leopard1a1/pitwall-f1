@@ -92,7 +92,9 @@ public static class PitWallServer
         builder.Services.AddSingleton<IAppShutdown, HostAppShutdown>();
         builder.Services.AddSingleton<IAppRestart>(_ => new DelegateAppRestart(options.RestartApplication));
         builder.Services.AddSingleton<IDataDirectoryOpener, WindowsDataDirectoryOpener>();
-        builder.Services.AddSingleton(GameCodecRegistry.CreateDefault());
+        var telemetrySupport = options.TelemetrySupport ?? TelemetrySupportCatalog.Default;
+        builder.Services.AddSingleton(telemetrySupport);
+        builder.Services.AddSingleton(GameCodecRegistry.CreateFromSupport(telemetrySupport));
         builder.Services.AddSingleton<TelemetryRuntime>();
         builder.Services.AddSingleton<LiveTicketService>();
         builder.Services.AddSignalR()

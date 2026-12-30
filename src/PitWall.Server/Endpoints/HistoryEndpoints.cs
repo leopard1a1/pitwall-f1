@@ -4,6 +4,7 @@ using PitWall.Server.History;
 using PitWall.Server.Rates;
 using PitWall.Server.Security;
 using PitWall.Storage;
+using PitWall.Telemetry;
 
 namespace PitWall.Server.Endpoints;
 
@@ -29,6 +30,9 @@ public static class HistoryEndpoints
             {
                 var laps = sessions.ReadCommittedLaps(directory, manifest);
                 var events = sessions.ReadCommittedEvents(directory, manifest);
+                var semantics = Enum.TryParse<GameTitle>(manifest.Game, ignoreCase: false, out var recordedGame)
+                    ? GameSemanticsCatalog.For(recordedGame)
+                    : null;
                 return Results.Ok(new SessionHistoryDetailDto(
                     ToItem(manifest),
                     laps.Select(lap => new StoredLapDto(
@@ -42,7 +46,8 @@ public static class HistoryEndpoints
                         lap.FuelRemainingKg,
                         lap.CompletedAt,
                         lap.Simulated,
-                        lap.Source)).ToArray(),
+                        lap.Source,
+                        semantics?.DescribeActualTyre(lap.ActualTyreCompound, 0) ?? "未知")).ToArray(),
                     events.Select(item => new StoredEventDto(
                         item.Sequence,
                         item.Type,

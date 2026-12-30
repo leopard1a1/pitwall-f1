@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "id": "01a2c673e5cc7fa2aa2a9993c3cfdaae",
+  "game": "F1_23",
+  "gameSessionUid": "41F85420A306981E",
+  "trackName": "\u4E0A\u6D77\u56FD\u9645\u8D5B\u8F66\u573A",
+  "sessionType": "\u672A\u786E\u8BA4\u573A\u6B21\uFF08R/R2/R3\uFF09",
+  "raceLength": "\u77ED\u8D5B\u7A0B\uFF08Short\uFF09",
+  "startedAt": "2026-12-30T10:16:53.9425302+00:00",
+  "endedAt": "2026-12-30T10:26:20.8578538+00:00",
+  "status": "StoppedIncomplete",
+  "simulated": false,
+  "weatherCode": 2,
+  "airTemperatureC": 18,
+  "trackTemperatureC": 26,
+  "incompleteReason": "\u7528\u6237\u5728\u9A7E\u9A76\u53F0\u505C\u6B62\u63A5\u6536\u3002",
+  "updatedAt": "2026-12-30T10:26:20.8578538+00:00",
+  "laps": [],
+  "events": [
+    {
+      "sequence": 1,
+      "type": "SessionDetected",
+      "fileName": "000001.json",
+      "sha256": "9ca6b834ec6dc76c32c1d42981ab77b05f3fe1da9e4368fc0ca33ce501f57d5f",
+      "lengthBytes": 302,
+      "occurredAt": "2026-12-30T10:16:53.9425302+00:00"
+    }
+  ],
+  "segments": [
+    {
+      "index": 1,
+      "fileName": "seg-000001.jsonl.gz",
+      "sha256": "7ef96de99945d1d62a4982a070970fc67da2be017d6084a7949f02f35130c8b4",
+      "lengthBytes": 16443,
+      "frameCount": 256,
+      "createdAt": "2026-12-30T10:16:55.4951596+00:00"
+    },
+    {
+      "index": 2,
+      "fileName": "seg-000002.jsonl.gz",
+      "sha256": "645c04efd2c70a2335f6f4194c3458b2702360bce6524f1440b30610e96d5082",
+      "lengthBytes": 46141,
+      "frameCount": 256,
+      "createdAt": "2026-12-30T10:16:59.5485988+00:00"
+    },
+    {
+      "index": 3,
+      "fileName": "seg-000003.jsonl.gz",
+      "sha256": "c949680bae7ca4d170c8b31bce9d5ab82a4aea724635a0da831c6d1c126c24e6",
+      "lengthBytes": 38261,
+      "frameCount": 180,
+      "createdAt": "2026-12-30T10:26:20.8578538+00:00"
+    }
+  ],
+  "isComplete": false,
+  "lastCommittedLap": 0,
+  "lastEventSequence": 1
+}

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ApiRequestError } from "../api/client";
 import type { BootstrapResponse, GameTitle, RacePlanThresholds } from "../api/contracts";
+import { gameSupport } from "../telemetry/presentation";
 import {
   useAiHostStatus,
   useDataDirectoryInfo,
@@ -335,6 +336,7 @@ function ConnectionSettings({ bootstrap }: { bootstrap: BootstrapResponse }) {
     racePlanThresholds,
   };
   const receiving = telemetry.data?.receiving === true;
+  const selectedSupport = gameSupport(bootstrap.telemetryGames, defaultGame);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -375,11 +377,16 @@ function ConnectionSettings({ bootstrap }: { bootstrap: BootstrapResponse }) {
           value={defaultGame}
           onChange={(event) => setDefaultGame(event.target.value as GameTitle)}
         >
-          <option value="F1_25">F1 25</option>
-          <option value="F1_24">F1 24</option>
-          <option value="F1_23">F1 23</option>
+          {bootstrap.telemetryGames.map((item) => (
+            <option key={item.game} value={item.game}>
+              {item.optionLabel}
+            </option>
+          ))}
         </select>
-        <small id="default-game-help">顶部游戏切换在连接采集中管理；比赛进行中切换前会要求确认并封存当前场次。</small>
+        <small id="default-game-help">
+          {selectedSupport?.hint ?? "游戏能力由主机支持目录提供。"}
+          顶部游戏切换在连接采集中管理；比赛进行中切换前会要求确认并封存当前场次。
+        </small>
       </div>
 
       <div className={styles.portGrid}>

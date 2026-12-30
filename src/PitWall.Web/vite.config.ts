@@ -14,6 +14,9 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     css: true,
     restoreMocks: true,
+    // Several interaction tests render the full shell and run for ~3-5 seconds in
+    // parallel on this Windows workspace. Keep the default meaningful while avoiding
+    // false timeouts caused by concurrent suite load.
+    testTimeout: 10_000,
   },
 });
-

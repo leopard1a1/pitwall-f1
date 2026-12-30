@@ -30,7 +30,8 @@ public sealed record StoredLapDto(
     float? FuelRemainingKg,
     DateTimeOffset CompletedAt,
     bool Simulated,
-    string Source);
+    string Source,
+    string? TyreCompoundName = null);
 
 public sealed record StoredEventDto(
     long Sequence,

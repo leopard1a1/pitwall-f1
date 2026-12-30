@@ -16,6 +16,7 @@ internal sealed class PitWallConsoleForm : Form
     private readonly NumericUpDown _telemetryPort;
     private readonly Label _status;
     private readonly Label _url;
+    private readonly Label _gameHint;
     private readonly Label _notice;
     private readonly Label _environment;
     private readonly Button _primary;
@@ -79,24 +80,28 @@ internal sealed class PitWallConsoleForm : Form
            AccessibleName = "游戏",
            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
        };
-       _game.Items.AddRange(["F1 25 · 实时遥测", "F1 24 · 本地方案", "F1 23 · 本地方案"]);
-       _game.SelectedIndex = settings.DefaultGame switch
-       {
-           GameTitle.F1_24 => 1,
-           GameTitle.F1_23 => 2,
-           _ => 0,
-       };
-       Controls.Add(gameLabel);
-       Controls.Add(_game);
-       Controls.Add(Label(
-            "F1 25 实时解码；F1 24/23 仅本地方案。改游戏或端口后重启生效。",
-           24,
-           186,
-           490,
-           22,
-           8.5f,
-           FontStyle.Regular,
-           StartupSettingsForm.Amber));
+        var support = TelemetrySupportCatalog.Default;
+        _game.Items.AddRange(support.Games.Select(item => (object)support.DescribeOption(item.Game)).ToArray());
+        _game.SelectedIndex = support.IndexOf(settings.DefaultGame);
+        _gameHint = Label(
+            support.DescribeHint(settings.DefaultGame) + " 改游戏或端口后重启生效。",
+            24,
+            186,
+            490,
+            34,
+            8.5f,
+            FontStyle.Regular,
+            StartupSettingsForm.Amber);
+        _game.SelectedIndexChanged += (_, _) =>
+        {
+           if (_game.SelectedIndex >= 0)
+           {
+               _gameHint.Text = support.DescribeHint(support.GameAt(_game.SelectedIndex));
+           }
+        };
+        Controls.Add(gameLabel);
+        Controls.Add(_game);
+        Controls.Add(_gameHint);
 
        Controls.Add(Label("网页访问端口（TCP）", 24, 222, 200, 24, 10f, FontStyle.Regular, StartupSettingsForm.TextColor));
        _webPort = PortInput(settings.WebPort, 234, 218, "WebPort");
@@ -392,12 +397,7 @@ internal sealed class PitWallConsoleForm : Form
    {
        settings = _runtime.Snapshot.Settings with
        {
-           DefaultGame = _game.SelectedIndex switch
-           {
-               1 => GameTitle.F1_24,
-               2 => GameTitle.F1_23,
-               _ => GameTitle.F1_25,
-           },
+            DefaultGame = TelemetrySupportCatalog.Default.GameAt(_game.SelectedIndex),
            WebPort = (int)_webPort.Value,
            TelemetryPort = (int)_telemetryPort.Value,
        };
@@ -433,12 +433,7 @@ internal sealed class PitWallConsoleForm : Form
            GameFromSelectedIndex() == snapshot.DefaultGame;
    }
 
-   private GameTitle GameFromSelectedIndex() => _game.SelectedIndex switch
-   {
-       1 => GameTitle.F1_24,
-       2 => GameTitle.F1_23,
-       _ => GameTitle.F1_25,
-   };
+    private GameTitle GameFromSelectedIndex() => TelemetrySupportCatalog.Default.GameAt(_game.SelectedIndex);
 
    private void ApplyState(bool syncFields)
    {
@@ -553,12 +548,7 @@ internal sealed class PitWallConsoleForm : Form
        _initializing = true;
        try
        {
-           _game.SelectedIndex = settings.DefaultGame switch
-           {
-               GameTitle.F1_24 => 1,
-               GameTitle.F1_23 => 2,
-               _ => 0,
-           };
+           _game.SelectedIndex = TelemetrySupportCatalog.Default.IndexOf(settings.DefaultGame);
            _webPort.Value = Math.Clamp(settings.WebPort, 1, 65535);
            _telemetryPort.Value = Math.Clamp(settings.TelemetryPort, 1, 65535);
        }
@@ -633,13 +623,7 @@ internal sealed class PitWallConsoleForm : Form
        }
    }
 
-   private static string GameLabel(GameTitle game) => game switch
-   {
-       GameTitle.F1_25 => "F1 25",
-       GameTitle.F1_24 => "F1 24",
-       GameTitle.F1_23 => "F1 23",
-       _ => game.ToString(),
-   };
+    private static string GameLabel(GameTitle game) => TelemetrySupportCatalog.Default.DescribeOption(game);
 
    private void OnConsoleClosing(object? sender, FormClosingEventArgs e)
    {

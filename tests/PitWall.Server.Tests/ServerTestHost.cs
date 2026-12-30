@@ -38,7 +38,8 @@ internal sealed class ServerTestHost : IAsyncDisposable
 
     public static async Task<ServerTestHost> StartAsync(
         bool lanReachable = false,
-        Action<IServiceCollection>? configure = null)
+        Action<IServiceCollection>? configure = null,
+        TelemetrySupportCatalog? telemetrySupport = null)
     {
         var tempRoot = Path.Combine(Path.GetTempPath(), "pitwall-server-tests-" + Guid.NewGuid().ToString("N"));
         var webRoot = Path.Combine(tempRoot, "wwwroot");
@@ -56,6 +57,7 @@ internal sealed class ServerTestHost : IAsyncDisposable
                 WebRoot = webRoot,
                 ContentRoot = webRoot,
                 SimulatedTelemetry = true,
+                TelemetrySupport = telemetrySupport,
             },
             builder => configure?.Invoke(builder.Services));
         app.Urls.Add(lanReachable ? "http://0.0.0.0:0" : "http://127.0.0.1:0");
@@ -80,7 +82,15 @@ internal sealed class ServerTestHost : IAsyncDisposable
     {
         var response = await (client ?? Client).GetAsync("/api/v1/bootstrap");
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<BootstrapResponse>())!;
+        var body = await response.Content.ReadAsStringAsync();
+        try
+        {
+            return JsonSerializer.Deserialize<BootstrapResponse>(body, PitWallJson.Options)!;
+        }
+        catch (JsonException exception)
+        {
+            throw new Xunit.Sdk.XunitException($"Bootstrap JSON could not be read: {exception.Message}\n{body}");
+        }
     }
 
     public async Task ConfirmAsync(HttpClient? client = null)

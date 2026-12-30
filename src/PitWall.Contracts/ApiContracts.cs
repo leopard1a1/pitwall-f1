@@ -19,7 +19,8 @@ public sealed record BootstrapResponse(
     string ProductName,
     string Subtitle,
     string AppVersion,
-    bool HasProductionBrandAssets);
+    bool HasProductionBrandAssets,
+    IReadOnlyList<GameTelemetrySupportDto> TelemetryGames);
 
 public sealed record DisclaimerDto(
     string Version,

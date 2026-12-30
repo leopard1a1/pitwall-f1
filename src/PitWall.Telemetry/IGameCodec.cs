@@ -1,4 +1,5 @@
 using PitWall.Contracts;
+using PitWall.Core;
 
 namespace PitWall.Telemetry;
 
@@ -40,10 +41,34 @@ public sealed class GameCodecRegistry
     }
 
     public static GameCodecRegistry CreateDefault()
+        => CreateFromSupport(TelemetrySupportCatalog.Default);
+
+    /// <summary>
+    /// Production and test hosts both build their registry from a support catalog. Only games whose
+    /// compiled entry is live are registered here; a live claim without a codec fails startup rather
+    /// than silently falling back to another game.
+    /// </summary>
+    public static GameCodecRegistry CreateFromSupport(TelemetrySupportCatalog support)
     {
+        ArgumentNullException.ThrowIfNull(support);
         var registry = new GameCodecRegistry();
-        registry.Register(new F125Codec());
+        foreach (var entry in support.Games)
+        {
+            if (entry.SupportKind != TelemetrySupportKind.LiveTelemetry)
+            {
+                continue;
+            }
+
+            IGameCodec codec = entry.Game switch
+            {
+                GameTitle.F1_25 => new F125Codec(),
+                GameTitle.F1_24 => new F124Codec(),
+                GameTitle.F1_23 => new F123Codec(),
+                _ => throw new InvalidOperationException($"实时遥测声明缺少 {entry.Game} 的独立 Codec。"),
+            };
+            registry.Register(codec);
+        }
+
         return registry;
     }
 }
-

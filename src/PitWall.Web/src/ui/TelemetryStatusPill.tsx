@@ -1,9 +1,15 @@
-import type { TelemetryStatusDto } from "../api/contracts";
+import type { GameTelemetrySupportDto, TelemetryStatusDto } from "../api/contracts";
 
-export function telemetryPill(status: Pick<TelemetryStatusDto, "receiving" | "connectionState">): {
+export function telemetryPill(
+  status: Pick<TelemetryStatusDto, "receiving" | "connectionState">,
+  support?: Pick<GameTelemetrySupportDto, "liveTelemetryEnabled">,
+): {
   text: string;
   className: string;
 } {
+  if (support && !support.liveTelemetryEnabled) {
+    return { text: "本地方案 · 未启用实时遥测", className: "status-pill status-neutral" };
+  }
   if (!status.receiving) {
     return { text: "未开始接收", className: "status-pill status-neutral" };
   }
@@ -20,10 +26,12 @@ export function telemetryPill(status: Pick<TelemetryStatusDto, "receiving" | "co
 
 export function TelemetryStatusPill({
   status,
+  support,
 }: {
   status: Pick<TelemetryStatusDto, "receiving" | "connectionState">;
+  support?: Pick<GameTelemetrySupportDto, "liveTelemetryEnabled">;
 }) {
-  const pill = telemetryPill(status);
+  const pill = telemetryPill(status, support);
   return (
     <span className={pill.className} aria-label={`数据连接状态：${pill.text}`}>
       <span className="status-dot" aria-hidden="true" />
@@ -31,4 +39,3 @@ export function TelemetryStatusPill({
     </span>
   );
 }
-

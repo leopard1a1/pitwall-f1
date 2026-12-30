@@ -46,7 +46,8 @@ public sealed record RacePlanVersionDto(
     string Source,
     DateTimeOffset CreatedAt,
     string Disclaimer,
-    RacePlanThresholds? Thresholds = null);
+    RacePlanThresholds? Thresholds = null,
+    string? ActualTyreCompoundName = null);
 
 public sealed record RacePlanStateDto(
     string? SessionId,

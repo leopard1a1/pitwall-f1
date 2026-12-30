@@ -1,7 +1,21 @@
-import type { GameTitle, TelemetryStatusDto } from "../api/contracts";
+import type { GameTelemetrySupportDto, GameTitle, TelemetryStatusDto } from "../api/contracts";
 
 export function gameLabel(game: GameTitle): string {
   return game === "F1_25" ? "F1 25" : game === "F1_24" ? "F1 24" : "F1 23";
+}
+
+export function gameSupport(
+  games: readonly GameTelemetrySupportDto[],
+  game: GameTitle,
+): GameTelemetrySupportDto | undefined {
+  return games.find((item) => item.game === game);
+}
+
+export function gameOptionLabel(
+  games: readonly GameTelemetrySupportDto[],
+  game: GameTitle,
+): string {
+  return gameSupport(games, game)?.optionLabel ?? gameLabel(game);
 }
 
 export function emptyTelemetry(): TelemetryStatusDto {
@@ -78,4 +92,3 @@ export function tyreLabel(compound: number | null): string {
       return "未知";
   }
 }
-

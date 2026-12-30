@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { FakePitWallApi } from "./fakes";
+import { FakePitWallApi, makeTelemetrySupport } from "./fakes";
 import { renderApp } from "./renderApp";
 
 describe("确认后的外壳与设置", () => {
@@ -94,6 +94,51 @@ describe("确认后的外壳与设置", () => {
     ).toBe(true);
   });
 
+  it("本地方案在顶栏、游戏通道、驾驶台和设置中同源显示且不伪装成实时连接", async () => {
+    const api = new FakePitWallApi({ isHost: true, confirmed: true });
+    api.telemetry = {
+      ...api.telemetry,
+      receiving: true,
+      game: "F1_24",
+      connectionState: "Connected",
+      lastValidAt: "2026-12-29T10:00:00Z",
+    };
+    const { user } = renderApp("/");
+
+    expect(await screen.findByText("F1 24 · 本地方案 · 未启用实时遥测")).toBeVisible();
+    expect(screen.getAllByText("F1 24 · 本地方案").length).toBeGreaterThan(0);
+    expect(screen.getByText(/游戏通道/)).toBeInTheDocument();
+    expect(screen.getAllByText("本地方案 · 未启用实时遥测").length).toBeGreaterThan(0);
+    expect(screen.queryByText("正常接收")).not.toBeInTheDocument();
+    expect(screen.queryByText("等待数据")).not.toBeInTheDocument();
+    expect(screen.getByText(/不会作为有效遥测解析/)).toBeVisible();
+    expect(api.telemetry.game).toBe("F1_24");
+
+    await user.click(screen.getByRole("link", { name: "设置" }));
+    const select = await screen.findByLabelText("默认游戏");
+    expect(within(select).getByRole("option", { name: "F1 25 · 实时遥测" })).toBeInTheDocument();
+    expect(within(select).getByRole("option", { name: "F1 24 · 本地方案" })).toBeInTheDocument();
+    expect(within(select).getByRole("option", { name: "F1 23 · 实时遥测" })).toBeInTheDocument();
+  });
+
+  it("测试晋升后的实时遥测标签与连接状态随同一支持列表变化", async () => {
+    const api = new FakePitWallApi({ isHost: true, confirmed: true });
+    api.bootstrap.telemetryGames = makeTelemetrySupport(["F1_23"]);
+    api.telemetry = {
+      ...api.telemetry,
+      receiving: true,
+      game: "F1_23",
+      connectionState: "Connected",
+      lastValidAt: "2026-12-29T10:00:00Z",
+    };
+    renderApp("/");
+
+    expect((await screen.findAllByText("F1 23 · 实时遥测")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("正常接收").length).toBeGreaterThan(0);
+    expect(screen.queryByText("本地方案 · 未启用实时遥测")).not.toBeInTheDocument();
+    expect(api.bootstrap.telemetryGames.find((item) => item.game === "F1_24")?.liveTelemetryEnabled).toBe(false);
+  });
+
   it("主机数据与备份页显示占用明细、打开目录操作与手动备份恢复步骤", async () => {
     const api = new FakePitWallApi({ isHost: true, confirmed: true });
     const { user } = renderApp("/settings?section=data");
@@ -158,6 +203,7 @@ describe("确认后的外壳与设置", () => {
         lastLapMs: 91_234,
         bestLapMs: 91_234,
         tyreCompound: 17,
+        tyreCompoundName: "C4",
         tyreAgeLaps: 4,
         fuelKg: 18.4,
         trackTemperatureC: 33,

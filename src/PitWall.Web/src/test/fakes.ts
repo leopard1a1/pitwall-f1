@@ -1270,9 +1270,47 @@ export function makeBootstrap(options: { isHost: boolean; confirmed: boolean }):
     },
     productName: "PitWall · F1 工程师台",
     subtitle: "F1 工程师台",
-    appVersion: "1.0.0",
+    appVersion: "1.0.1",
     hasProductionBrandAssets: true,
+    telemetryGames: makeTelemetrySupport(),
   };
+}
+
+export function makeTelemetrySupport(
+  promoted: ReadonlyArray<"F1_24" | "F1_23"> = ["F1_23"],
+): BootstrapResponse["telemetryGames"] {
+  return [
+    {
+      game: "F1_25",
+      displayName: "F1 25",
+      supportKind: "LiveTelemetry",
+      liveTelemetryEnabled: true,
+      optionLabel: "F1 25 · 实时遥测",
+      hint: "F1 25 使用既有入口与标签；真实抓包签收尚未完成。",
+      codecVersion: "f1-25-udp/1",
+      protocolSource: "F1 25 UDP specification",
+      syntheticFrameVerified: true,
+      realCaptureSigned: false,
+    },
+    ...(["F1_24", "F1_23"] as const).map((game) => {
+      const live = promoted.includes(game);
+      const displayName = game === "F1_24" ? "F1 24" : "F1 23";
+      return {
+        game,
+        displayName,
+        supportKind: live ? ("LiveTelemetry" as const) : ("LocalPlan" as const),
+        liveTelemetryEnabled: live,
+        optionLabel: `${displayName} · ${live ? "实时遥测" : "本地方案"}`,
+        hint: live
+          ? `${displayName} 已通过本游戏合成与真实抓包验证。`
+          : `${displayName} 目前仅作为本地方案默认游戏；收到的 UDP 数据不会作为有效遥测解析。`,
+        codecVersion: game === "F1_24" ? "f1-24-udp/1" : "f1-23-udp/1",
+        protocolSource: `${displayName} 公开 UDP 规范`,
+        syntheticFrameVerified: true,
+        realCaptureSigned: live,
+      };
+    }),
+  ];
 }
 
 export function makeSettings(revision: number): SettingsDto {

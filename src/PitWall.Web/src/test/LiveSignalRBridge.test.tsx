@@ -33,8 +33,22 @@ const bootstrap: BootstrapResponse = {
   confirmation: { required: false, confirmed: true, version: "1.0", acceptedAt: null },
   productName: "PitWall",
   subtitle: "test",
-    appVersion: "1.0.0",
+  appVersion: "1.0.1",
   hasProductionBrandAssets: false,
+  telemetryGames: [
+    {
+      game: "F1_25",
+      displayName: "F1 25",
+      supportKind: "LiveTelemetry",
+      liveTelemetryEnabled: true,
+      optionLabel: "F1 25 · 实时遥测",
+      hint: "既有 1.0.0 入口",
+      codecVersion: "f1-25-udp/1",
+      protocolSource: "test",
+      syntheticFrameVerified: true,
+      realCaptureSigned: false,
+    },
+  ],
 };
 
 const plan: RacePlanStateDto = {

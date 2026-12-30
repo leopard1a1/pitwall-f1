@@ -24,6 +24,7 @@ public sealed class TelemetryRuntime : IAsyncDisposable
     private readonly SemaphoreSlim _lifecycleGate = new(1, 1);
     private readonly SessionAssembler _assembler;
     private readonly GameCodecRegistry _registry;
+    private readonly TelemetrySupportCatalog _support;
     private readonly SettingsService _settings;
     private readonly IDataClock _clock;
     private readonly ILogger<TelemetryRuntime> _logger;
@@ -46,6 +47,7 @@ public sealed class TelemetryRuntime : IAsyncDisposable
     public TelemetryRuntime(
         SessionStore store,
         GameCodecRegistry registry,
+        TelemetrySupportCatalog support,
         SettingsService settings,
         IDataClock clock,
         PitWallServerOptions options,
@@ -53,6 +55,7 @@ public sealed class TelemetryRuntime : IAsyncDisposable
         SessionSnapshotService snapshots)
     {
         _registry = registry;
+        _support = support;
         _settings = settings;
         _clock = clock;
         _logger = logger;
@@ -268,6 +271,16 @@ public sealed class TelemetryRuntime : IAsyncDisposable
         await foreach (var datagram in input.ReadAllAsync(cancellationToken).ConfigureAwait(false))
         {
             var game = _settings.Snapshot.DefaultGame;
+            var support = _support.Resolve(game);
+            if (support.SupportKind != TelemetrySupportKind.LiveTelemetry)
+            {
+                Interlocked.Increment(ref _rejectedFrames);
+                RecordError(
+                    $"当前选择的是 {_support.DescribeOption(game)}：尚未通过实时遥测所需的合成与真实抓包验证，" +
+                    "游戏 UDP 数据不会作为有效遥测接收，也不会创建场次或圈速。");
+                continue;
+            }
+
             var result = _registry.Decode(game, datagram.Bytes);
             if (!result.Success || result.Packet is null)
             {
@@ -331,7 +344,8 @@ public sealed class TelemetryRuntime : IAsyncDisposable
             snapshot.PlayerPitEntries,
             snapshot.Retirements,
             snapshot.RecentValidLapTimesMs,
-            snapshot.RecentFuelSamplesKgPerLap);
+            snapshot.RecentFuelSamplesKgPerLap,
+            snapshot.TyreCompoundName);
         return new TelemetryStatusDto(
             _receiving,
             _settings.Snapshot.DefaultGame,

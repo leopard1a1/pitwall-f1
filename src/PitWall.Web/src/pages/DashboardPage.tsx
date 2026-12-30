@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ApiRequestError } from "../api/client";
-import type { TelemetryStatusDto } from "../api/contracts";
+import type { GameTelemetrySupportDto, TelemetryStatusDto } from "../api/contracts";
 import { useStartTelemetry, useStopTelemetry } from "../api/queries";
 import {
   formatLapMs,
@@ -19,14 +19,16 @@ interface DashboardPageProps {
   isHost: boolean;
   csrfToken: string;
   telemetry: TelemetryStatusDto;
+  telemetrySupport?: GameTelemetrySupportDto;
 }
 
-export function DashboardPage({ isHost, csrfToken, telemetry }: DashboardPageProps) {
+export function DashboardPage({ isHost, csrfToken, telemetry, telemetrySupport }: DashboardPageProps) {
   const start = useStartTelemetry(csrfToken);
   const stop = useStopTelemetry(csrfToken);
   const [confirmingStop, setConfirmingStop] = useState(false);
   const session = telemetry.session;
-  const pill = telemetryPill(telemetry);
+  const localPlan = telemetrySupport !== undefined && !telemetrySupport.liveTelemetryEnabled;
+  const pill = telemetryPill(telemetry, telemetrySupport);
   const activeSession = Boolean(session?.hasActiveSession);
   const error = start.error ?? stop.error;
   const errorMessage =
@@ -36,20 +38,24 @@ export function DashboardPage({ isHost, csrfToken, telemetry }: DashboardPagePro
         ? "接收操作未完成，请重试。"
         : null;
 
-  const title = !telemetry.receiving
-    ? "尚未开始接收"
-    : telemetry.connectionState === "Connected"
-      ? "正常接收"
-      : telemetry.connectionState === "Interrupted"
-        ? "数据中断"
-        : "等待游戏数据";
-  const description = !telemetry.receiving
-    ? "点击“开始接收”后，PitWall 会独占绑定本机 UDP 端口并等待游戏发送数据。它只接收，不向游戏发送任何控制。"
-    : telemetry.connectionState === "Connected"
-      ? "正在从游戏正常接口接收数据。实时数值只来自当前有效帧，推算和未知值不会标成游戏读数。"
-      : telemetry.connectionState === "Interrupted"
-        ? "超过 3 秒没有收到有效帧，页面显示冻结的最后状态。继续采集与场次都保留，恢复后按同一场次继续。"
-        : "端口已开始监听，但还没有收到有效帧。请确认游戏内 UDP 遥测已开启，地址和端口与下面一致。";
+  const title = localPlan
+    ? `${telemetrySupport!.optionLabel} · 未启用实时遥测`
+    : !telemetry.receiving
+      ? "尚未开始接收"
+      : telemetry.connectionState === "Connected"
+        ? "正常接收"
+        : telemetry.connectionState === "Interrupted"
+          ? "数据中断"
+          : "等待游戏数据";
+  const description = localPlan
+    ? `${telemetrySupport!.hint}${telemetry.receiving ? " 端口仍可监听；收到该游戏 UDP 数据时会明确拒绝，不形成有效帧、圈或场次。" : " 仍可将它保存为本地调优与策略使用的默认游戏。"}`
+    : !telemetry.receiving
+      ? "点击“开始接收”后，PitWall 会独占绑定本机 UDP 端口并等待游戏发送数据。它只接收，不向游戏发送任何控制。"
+      : telemetry.connectionState === "Connected"
+        ? "正在从游戏正常接口接收数据。实时数值只来自当前有效帧，推算和未知值不会标成游戏读数。"
+        : telemetry.connectionState === "Interrupted"
+          ? "超过 3 秒没有收到有效帧，页面显示冻结的最后状态。继续采集与场次都保留，恢复后按同一场次继续。"
+          : "端口已开始监听，但还没有收到有效帧。请确认游戏内 UDP 遥测已开启，地址和端口与下面一致。";
 
   const launchStart = () => {
     stop.reset();
@@ -97,7 +103,7 @@ export function DashboardPage({ isHost, csrfToken, telemetry }: DashboardPagePro
               <h2 id="connection-title">{title}</h2>
               <p>{description}</p>
             </div>
-            <TelemetryStatusPill status={telemetry} />
+            <TelemetryStatusPill status={telemetry} support={telemetrySupport} />
           </div>
           <dl className={styles.connectionFacts}>
             <div>
@@ -271,9 +277,9 @@ export function DashboardPage({ isHost, csrfToken, telemetry }: DashboardPagePro
             <div>
               <dt>轮胎 / 年龄</dt>
               <dd>
-                {session.tyreCompound === null
+                {session.tyreCompound === null && !session.tyreCompoundName
                   ? "未知"
-                  : `${tyreLabel(session.tyreCompound)} · ${session.tyreAgeLaps ?? "未知"} 圈`}
+                  : `${session.tyreCompoundName ?? tyreLabel(session.tyreCompound)} · ${session.tyreAgeLaps ?? "未知"} 圈`}
               </dd>
             </div>
             <div>
