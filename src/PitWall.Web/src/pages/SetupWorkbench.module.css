@@ -1,0 +1,368 @@
+.workbench {
+  display: grid;
+  gap: 18px;
+  padding: clamp(18px, 2.5vw, 26px);
+}
+
+.header,
+.resultHeader,
+.saveBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.header h2,
+.resultHeader h3 {
+  margin: 0 0 6px;
+  color: var(--text);
+  font-size: 20px;
+}
+
+.header p,
+.resultHeader p {
+  max-width: 760px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.form {
+  display: grid;
+  gap: 14px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+
+.grid,
+.feedbackRow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.feedbackRow {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.form label,
+.feedbackRow label {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  color: var(--text-soft);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.form input:not([type="checkbox"]),
+.form select,
+.form textarea,
+.feedbackRow input:not([type="checkbox"]),
+.feedbackRow select {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--workspace);
+  padding: 8px 10px;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.form input:disabled,
+.form select:disabled,
+.form textarea:disabled,
+.feedbackRow input:disabled,
+.feedbackRow select:disabled {
+  opacity: 0.55;
+}
+
+.check {
+  display: flex !important;
+  align-items: center;
+  align-self: end;
+  min-height: 34px;
+  gap: 8px !important;
+}
+
+.check input {
+  accent-color: var(--accent);
+}
+
+.notice,
+.error {
+  margin: 0;
+  border-radius: 8px;
+  padding: 9px 11px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.notice {
+  border: 1px solid rgb(245 165 36 / 32%);
+  background: rgb(245 165 36 / 7%);
+  color: var(--warn);
+}
+
+.error {
+  border: 1px solid rgb(255 59 48 / 35%);
+  background: rgb(225 6 0 / 10%);
+  color: #ffd9d6;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.result {
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+
+.missing {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--warn);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.tableWrap table {
+  width: 100%;
+  min-width: 820px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.tableWrap caption {
+  padding: 10px 12px;
+  color: var(--muted);
+  text-align: left;
+}
+
+.tableWrap th,
+.tableWrap td {
+  border-top: 1px solid var(--border);
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.tableWrap thead th {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+.tableWrap tbody th {
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.tableWrap td {
+  color: var(--text-soft);
+  line-height: 1.65;
+}
+
+.tableWrap td small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.confidenceNote,
+.disclaimer {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.disclaimer {
+  border-left: 2px solid var(--info);
+  padding-left: 10px;
+  color: var(--text-soft);
+}
+
+.modelInputs,
+.analysis,
+.testRecords {
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  background: color-mix(in srgb, var(--workspace) 55%, transparent);
+}
+
+.modelInputHeader,
+.analysisHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.modelInputHeader h3,
+.modelInputHeader p,
+.analysisHeader h4,
+.analysisHeader p,
+.testRecords h3 {
+  margin: 0;
+}
+
+.modelInputHeader p,
+.analysisHeader p,
+.recordTarget,
+.calibration,
+.testRecords p {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.modelInputHeader label {
+  min-width: min(260px, 100%);
+}
+
+.symptomGroup {
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.symptomGroup legend {
+  margin-bottom: 6px;
+  color: var(--text-soft);
+  font-size: 11px;
+}
+
+.symptomGrid,
+.currentGrid,
+.testGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+
+.currentGrid {
+  padding-top: 4px;
+}
+
+.analysisColumns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.analysis h5 {
+  margin: 0 0 6px;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.modelList,
+.limitations {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-soft);
+  font-size: 11px;
+  line-height: 1.75;
+}
+
+.modelList small {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.diagnoses {
+  display: grid;
+  gap: 10px;
+}
+
+.diagnosis {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+.diagnosis p {
+  margin: 0 0 6px;
+  color: var(--text-soft);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.limitations {
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+.testForm {
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.testForm label {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  color: var(--text-soft);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.testForm textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+}
+
+.success {
+  margin: 0;
+  border: 1px solid rgb(46 204 113 / 35%);
+  border-radius: 8px;
+  background: rgb(46 204 113 / 8%);
+  padding: 9px 11px;
+  color: #bfffd8;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (max-width: 1050px) {
+  .grid,
+  .feedbackRow,
+  .symptomGrid,
+  .currentGrid,
+  .testGrid,
+  .analysisColumns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .grid,
+  .feedbackRow,
+  .symptomGrid,
+  .currentGrid,
+  .testGrid,
+  .analysisColumns {
+    grid-template-columns: 1fr;
+  }
+}

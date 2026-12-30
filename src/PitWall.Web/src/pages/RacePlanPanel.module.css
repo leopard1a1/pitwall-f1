@@ -1,0 +1,294 @@
+.panel {
+  display: grid;
+  gap: 16px;
+  padding: clamp(18px, 2.5vw, 26px);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.header h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+}
+
+.header p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.statusRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.error {
+  margin: 0;
+  border: 1px solid rgb(255 59 48 / 35%);
+  border-radius: 8px;
+  background: rgb(225 6 0 / 10%);
+  padding: 9px 11px;
+  color: #ffd9d6;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.notReady {
+  display: grid;
+  gap: 5px;
+  border: 1px solid rgb(245 165 36 / 32%);
+  border-radius: 9px;
+  background: rgb(245 165 36 / 7%);
+  padding: 11px 13px;
+  color: var(--warn);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.notReady p {
+  margin: 0;
+  color: var(--text-soft);
+}
+
+.link {
+  justify-self: start;
+  color: var(--info);
+  font-size: 12px;
+  text-decoration: underline;
+}
+
+.notes {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--warn);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.planCard {
+  display: grid;
+  gap: 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--workspace);
+  padding: 14px;
+}
+
+.planHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.planHeader h3 {
+  margin: 0 0 5px;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.planHeader p {
+  margin: 0;
+  max-width: 760px;
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: center;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.facts div {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  min-width: 0;
+}
+
+.facts dt {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.facts dd {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.why {
+  display: grid;
+  gap: 5px;
+  border-left: 2px solid var(--info);
+  padding-left: 11px;
+}
+
+.why h4,
+.blocked h4,
+.history h4 {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.why p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.basis {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.diff {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 11px;
+  background: var(--panel);
+}
+
+.diff summary {
+  cursor: pointer;
+  color: var(--info);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.diff ul {
+  margin: 8px 0 6px;
+  padding-left: 18px;
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.diff li {
+  overflow-wrap: anywhere;
+}
+
+.advisories,
+.blocked ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.blocked {
+  display: grid;
+  gap: 5px;
+  border: 1px solid rgb(245 165 36 / 32%);
+  border-radius: 9px;
+  background: rgb(245 165 36 / 7%);
+  padding: 10px 12px;
+}
+
+.blocked ul {
+  color: var(--warn);
+}
+
+.disclaimer {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.history {
+  display: grid;
+  gap: 9px;
+  border-top: 1px solid var(--border);
+  padding-top: 13px;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.tableWrap table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.tableWrap caption {
+  padding: 9px 12px;
+  color: var(--muted);
+  text-align: left;
+  font-size: 11px;
+}
+
+.tableWrap th,
+.tableWrap td {
+  border-top: 1px solid var(--border);
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: top;
+  color: var(--text-soft);
+  line-height: 1.55;
+}
+
+.tableWrap thead th {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.tableWrap tbody th {
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.tableWrap td small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+@media (max-width: 1000px) {
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .facts {
+    grid-template-columns: 1fr;
+  }
+}

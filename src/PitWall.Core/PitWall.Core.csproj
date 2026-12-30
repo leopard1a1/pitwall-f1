@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PitWall.Contracts\PitWall.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\resources\legal\disclaimer-full.txt" LogicalName="PitWall.Core.Legal.disclaimer-full.txt" />
+    <EmbeddedResource Include="..\..\resources\legal\disclaimer-short.txt" LogicalName="PitWall.Core.Legal.disclaimer-short.txt" />
+  </ItemGroup>
+</Project>
+

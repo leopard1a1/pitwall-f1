@@ -1,0 +1,217 @@
+.page {
+  display: grid;
+  gap: 18px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.filterHint {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 20px;
+}
+
+.summary h2 {
+  margin: 0 0 6px;
+  font-size: 21px;
+}
+
+.summary p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.summary strong {
+  color: var(--text);
+  font-family: var(--font-data);
+}
+
+.warning,
+.error {
+  margin: 0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.warning {
+  border: 1px solid rgb(245 165 36 / 32%);
+  background: rgb(245 165 36 / 7%);
+  color: var(--warn);
+}
+
+.error {
+  border: 1px solid rgb(255 59 48 / 35%);
+  background: rgb(225 6 0 / 10%);
+  color: #ffd9d6;
+}
+
+.dimensions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dimension {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 17px;
+}
+
+.dimensionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dimensionHeader h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.decision {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.decision strong {
+  color: var(--text);
+  font-family: var(--font-data);
+  font-size: 23px;
+  font-variant-numeric: tabular-nums;
+}
+
+.decision span {
+  color: var(--warn);
+  font-size: 12px;
+}
+
+.meta,
+.basis,
+.limitation {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.basis {
+  color: var(--text-soft);
+  overflow-wrap: anywhere;
+}
+
+.bottomGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: 12px;
+}
+
+.preferenceCard,
+.dangerCard {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding: 20px;
+}
+
+.preferenceCard h2,
+.dangerCard h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.preferenceCard p,
+.dangerCard p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.preferenceFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.preferenceFields label {
+  display: grid;
+  gap: 6px;
+  color: var(--text-soft);
+  font-size: 11px;
+}
+
+.preferenceFields select {
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--workspace);
+  padding: 9px 10px;
+  color: var(--text);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+
+.revision {
+  color: var(--muted);
+  font-family: var(--font-data);
+  font-size: 11px;
+}
+
+.confirm {
+  display: grid;
+  gap: 10px;
+  border: 1px solid rgb(245 165 36 / 35%);
+  border-radius: 10px;
+  background: rgb(245 165 36 / 7%);
+  padding: 12px;
+}
+
+.remote {
+  border-left: 2px solid var(--warn);
+  padding-left: 10px;
+}
+
+@media (max-width: 860px) {
+  .dimensions,
+  .bottomGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .filterHint {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .preferenceFields {
+    grid-template-columns: 1fr;
+  }
+}
+

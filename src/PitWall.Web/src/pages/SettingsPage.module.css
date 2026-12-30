@@ -1,0 +1,353 @@
+.page {
+  display: grid;
+  gap: 22px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.tabs {
+  display: grid;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  padding: 8px;
+}
+
+.tab,
+.tabActive {
+  display: block;
+  border-radius: 8px;
+  padding: 10px 11px;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.tab {
+  color: var(--muted);
+}
+
+.tab:hover {
+  background: rgb(255 255 255 / 4%);
+  color: var(--text);
+}
+
+.tabActive {
+  background: rgb(225 6 0 / 12%);
+  color: #fff;
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.content {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  padding: clamp(18px, 2.5vw, 28px);
+}
+
+.about,
+.form {
+  display: grid;
+  gap: 18px;
+}
+
+.aboutBrand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}
+
+.placeholderNote {
+  max-width: 520px;
+  margin: 0;
+  border: 1px solid rgb(245 165 36 / 35%);
+  border-radius: 8px;
+  background: rgb(245 165 36 / 8%);
+  padding: 10px 12px;
+  color: var(--warn);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.metaList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--border);
+}
+
+.metaList div {
+  background: var(--workspace);
+  padding: 12px 14px;
+}
+
+.metaList dt {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.metaList dd {
+  margin: 5px 0 0;
+  color: var(--text);
+  font-family: var(--font-data);
+  font-size: 12px;
+}
+
+.dataPath {
+  overflow-wrap: anywhere;
+}
+
+.usageList {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.steps {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+  padding-left: 20px;
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.steps code {
+  color: var(--text);
+  font-family: var(--font-data);
+}
+
+.toolNote {
+  border-left: 2px solid var(--info);
+  background: rgb(45 212 232 / 5%);
+  padding: 4px 0 4px 14px;
+}
+
+.toolNote h2,
+.form h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.toolNote p,
+.form > div > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.75;
+}
+
+.disclaimerCard {
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+}
+
+.field {
+  display: grid;
+  max-width: 420px;
+  gap: 7px;
+  color: var(--text-soft);
+  font-size: 12px;
+}
+
+.field select {
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--workspace);
+  padding: 10px 12px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.field input {
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--workspace);
+  padding: 10px 12px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.field input:disabled,
+.field select:disabled {
+  opacity: 0.55;
+}
+
+.aiGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.aiGrid .field {
+  max-width: none;
+}
+
+.aiNote {
+  margin: 0;
+  border-left: 2px solid var(--info);
+  background: rgb(45 212 232 / 5%);
+  padding: 10px 12px;
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.field small,
+.checkboxRow small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.portGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.portGrid div {
+  display: grid;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--workspace);
+  padding: 12px;
+}
+
+.portGrid span {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.portGrid label {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.portGrid input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg);
+  padding: 9px 10px;
+  color: var(--text);
+  font-family: var(--font-data);
+  font-size: 13px;
+}
+
+.portGrid strong {
+  color: var(--text);
+  font-family: var(--font-data);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.portHint {
+  margin: -2px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.checkboxRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 13px;
+  cursor: pointer;
+}
+
+.checkboxRow input {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: var(--accent);
+}
+
+.checkboxRow span {
+  display: grid;
+  gap: 4px;
+}
+
+.checkboxRow strong {
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.formError {
+  margin: 0;
+  border: 1px solid rgb(255 59 48 / 35%);
+  border-radius: 8px;
+  background: rgb(225 6 0 / 10%);
+  padding: 10px 12px;
+  color: #ffd9d6;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.formActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.revision {
+  color: var(--muted);
+  font-family: var(--font-data);
+  font-size: 11px;
+}
+
+.pendingBox {
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  background: var(--workspace);
+  padding: 22px;
+}
+
+@media (max-width: 880px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .tabs {
+    display: flex;
+    overflow-x: auto;
+  }
+
+  .tab,
+  .tabActive {
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .portGrid,
+  .metaList {
+    grid-template-columns: 1fr;
+  }
+
+  .aiGrid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,138 @@
+.panel {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.header h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.header p {
+  max-width: 780px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.invalidated {
+  margin: 0;
+  border: 1px solid rgb(245 158 11 / 40%);
+  border-radius: 8px;
+  background: rgb(245 158 11 / 10%);
+  padding: 8px 10px;
+  color: var(--warning);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.readyBox {
+  display: grid;
+  gap: 3px;
+  border: 1px solid rgb(36 209 126 / 35%);
+  border-radius: 9px;
+  background: rgb(36 209 126 / 8%);
+  padding: 10px 12px;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.readyBox p {
+  margin: 0;
+  color: var(--text-soft);
+}
+
+.checks {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checks li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--workspace);
+  padding: 9px 11px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.blocked {
+  border-color: rgb(255 59 48 / 30%) !important;
+}
+
+.ok {
+  border-color: rgb(36 209 126 / 22%) !important;
+}
+
+.info {
+  border-color: var(--border) !important;
+}
+
+.checks strong {
+  font-size: 12px;
+}
+
+.checks p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.jump {
+  align-self: center;
+  color: var(--info);
+  font-size: 11px;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .checks li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .jump {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+.persisted {
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 11px;
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.saveRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}

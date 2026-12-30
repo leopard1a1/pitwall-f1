@@ -1,0 +1,14 @@
+{
+  "name": "@pitwall/e2e",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.0",
+    "@playwright/test": "1.56.1",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,240 @@
+.workbench {
+  display: grid;
+  gap: 18px;
+  padding: clamp(18px, 2.5vw, 26px);
+}
+
+.header,
+.resultHeader,
+.saveBar,
+.planHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.header h2,
+.resultHeader h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+}
+
+.header p,
+.resultHeader p {
+  max-width: 800px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.form {
+  display: grid;
+  gap: 14px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.form label,
+.rateFieldset label {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  color: var(--text-soft);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.form input:not([type="checkbox"]),
+.form select,
+.rateFieldset input:not([type="checkbox"]) {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--workspace);
+  padding: 8px 10px;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.check {
+  display: flex !important;
+  align-items: center;
+  align-self: end;
+  min-height: 34px;
+  gap: 8px !important;
+}
+
+.check input {
+  accent-color: var(--accent);
+}
+
+.rateFieldset {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px;
+}
+
+.rateFieldset legend {
+  padding: 0 7px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.hint,
+.rateReason,
+.disclaimer,
+.rationale {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.notice,
+.error {
+  margin: 0;
+  border-radius: 8px;
+  padding: 9px 11px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.notice {
+  border: 1px solid rgb(245 165 36 / 32%);
+  background: rgb(245 165 36 / 7%);
+  color: var(--warn);
+}
+
+.error {
+  border: 1px solid rgb(255 59 48 / 35%);
+  background: rgb(225 6 0 / 10%);
+  color: #ffd9d6;
+}
+
+.result {
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+
+.missing {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--warn);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.plans {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.plan {
+  display: grid;
+  align-content: start;
+  gap: 11px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--workspace);
+  padding: 16px;
+}
+
+.planHeader h4 {
+  margin: 0 0 4px;
+  color: var(--text);
+  font-size: 16px;
+}
+
+.planHeader p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.time strong {
+  color: var(--text);
+  font-family: var(--font-data);
+  font-size: 25px;
+  font-variant-numeric: tabular-nums;
+}
+
+.time span {
+  color: var(--muted);
+  font-family: var(--font-data);
+  font-size: 11px;
+}
+
+.planFacts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.planFacts div {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.planFacts dt {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.planFacts dd {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.disclaimer {
+  border-left: 2px solid var(--info);
+  padding-left: 10px;
+  color: var(--text-soft);
+}
+
+@media (max-width: 1100px) {
+  .grid,
+  .rateFieldset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 800px) {
+  .plans {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .grid,
+  .rateFieldset {
+    grid-template-columns: 1fr;
+  }
+}
+

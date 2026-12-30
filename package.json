@@ -1,0 +1,11 @@
+{
+  "name": "pitwall-workspace",
+  "private": true,
+  "packageManager": "pnpm@10.26.2",
+  "scripts": {
+    "build": "pnpm --dir src/PitWall.Web build",
+    "test:web": "pnpm --dir src/PitWall.Web test",
+    "test:e2e": "pnpm --dir tests/e2e test"
+  }
+}
+

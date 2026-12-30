@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PitWall.Contracts\PitWall.Contracts.csproj" />
+    <ProjectReference Include="..\PitWall.Core\PitWall.Core.csproj" />
+    <ProjectReference Include="..\PitWall.Storage\PitWall.Storage.csproj" />
+    <ProjectReference Include="..\PitWall.Telemetry\PitWall.Telemetry.csproj" />
+    <ProjectReference Include="..\PitWall.Engine\PitWall.Engine.csproj" />
+    <ProjectReference Include="..\PitWall.Ai\PitWall.Ai.csproj" />
+    <ProjectReference Include="..\PitWall.Voice\PitWall.Voice.csproj" />
+  </ItemGroup>
+</Project>
+
