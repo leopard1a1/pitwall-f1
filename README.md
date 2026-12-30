@@ -66,19 +66,18 @@ powershell -ExecutionPolicy Bypass -File scripts\smoke-candidate.ps1
 
 ## GitHub 提交与发布
 
-本仓库当前已初始化 `main` 分支但没有提交、remote 或 tag。建议在 GitHub 先创建**空仓库**（不要自动生成 README/.gitignore/License），审查后由仓库所有者执行：
+本仓库的 `main` 分支已跟踪 `origin`。日常提交前先审查暂存内容，再提交并推送：
 
 ```powershell
-git add .
+git add <要提交的文件>
 git diff --cached --stat
 git diff --cached --check
-git commit -m "chore: initial PitWall development snapshot"
-git remote add origin <你的仓库URL>
-git push -u origin main
+git commit -m "<提交说明>"
+git push
 ```
 
 - `.tools/`、`dist/`、`node_modules/`、`bin/`、`obj/`、测试报告、`.env`、`data/`、日志与浏览器缓存已被忽略，不要用 `git add -f` 强行加入。
-- `dist/candidate/*.zip` 是构建产物，不提交到源码历史；需要分发时在 GitHub Releases 上传 zip 与同名 `.sha256` 文件。
+- `dist/candidate/*.zip` 是构建产物，不提交到源码历史；分发时在 GitHub Releases 上传 zip 与同名 `.sha256` 文件。
 - LICENSE、仓库可见性与发布范围由仓库所有者决定；本仓库不包含 F1 官方素材，`resources/brand` 为前身项目自有的 PitWall 图形。
 
 零依赖运行仅适用于当前 Windows 工作区。普通开发环境安装 .NET 10 SDK 与 pnpm 10 后，可直接使用：
