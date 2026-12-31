@@ -21,7 +21,7 @@ function reminder(overrides: Partial<ReminderDto> = {}): ReminderDto {
   };
 }
 
-describe("驾驶台离线提醒", () => {
+describe("实时页离线提醒", () => {
   it("展示活跃提醒的等级/详情/依据/建议与已确认状态，并可确认未确认提醒", async () => {
     const api = new FakePitWallApi({ isHost: true, confirmed: true });
     api.reminders = {
@@ -50,7 +50,7 @@ describe("驾驶台离线提醒", () => {
         }),
       ],
     };
-    const { user } = renderApp("/");
+    const { user } = renderApp("/live");
 
     const panel = await screen.findByRole("region", { name: "离线提醒" });
     expect(await within(panel).findByRole("heading", { name: "离线提醒（2）" })).toBeVisible();
@@ -83,7 +83,7 @@ describe("驾驶台离线提醒", () => {
 
   it("没有活跃提醒时明确空态，不编造提醒或确认按钮", async () => {
     new FakePitWallApi({ isHost: true, confirmed: true });
-    renderApp("/");
+    renderApp("/live");
 
     const panel = await screen.findByRole("region", { name: "离线提醒" });
     expect(await within(panel).findByRole("heading", { name: "离线提醒（0）" })).toBeVisible();

@@ -28,6 +28,13 @@ function Invoke-Checked {
     }
 }
 
+Invoke-Checked "AI rules and document inventory" {
+    node "$root\scripts\check-ai-governance.mjs"
+}
+Invoke-Checked "AI governance guard tests" {
+    node "$root\scripts\ai-governance.test.mjs"
+}
+
 Invoke-Checked ".NET restore" {
     $projects = Get-ChildItem -Path (Join-Path $root "src"), (Join-Path $root "tests"), (Join-Path $root "tools") `
         -Filter "*.csproj" -Recurse -ErrorAction SilentlyContinue |

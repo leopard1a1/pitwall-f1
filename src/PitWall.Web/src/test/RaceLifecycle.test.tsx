@@ -64,18 +64,18 @@ describe("比赛开始与结束的页内联动", () => {
     const api = new FakePitWallApi({ isHost: true, confirmed: true });
     api.settings = { ...api.settings, autoSwitchToLive: true };
     const { queryClient } = renderApp("/prepare");
-    await screen.findByRole("heading", { level: 1, name: "备战" });
-    expect((await screen.findAllByText("未开始接收")).length).toBeGreaterThan(0);
+    await screen.findByRole("heading", { level: 1, name: "比赛计划" });
+    expect((await screen.findAllByText("已停止")).length).toBeGreaterThan(0);
     await waitForHostSettingsRequest(api);
 
     pushTelemetry(api, queryClient, raceStatus(api.telemetry, "排位", "qualifying-1"));
-    expect(await screen.findByRole("heading", { level: 1, name: "备战" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "比赛计划" })).toBeVisible();
     expect(screen.queryByLabelText("自动切换提示")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("比赛开始提示")).not.toBeInTheDocument();
 
     pushTelemetry(api, queryClient, raceStatus(api.telemetry, "正赛", "race-1"));
     expect(await screen.findByText(/比赛开始，已自动切换到实时视图/)).toBeVisible();
-    expect(await screen.findByRole("heading", { level: 1, name: "驾驶台" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "实时工程师" })).toBeVisible();
     expect(screen.getByLabelText("自动切换提示")).toHaveTextContent("仅页内导航");
     expect(screen.getByLabelText("自动切换提示")).toHaveTextContent("未弹全屏、未抢系统焦点");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -90,15 +90,15 @@ describe("比赛开始与结束的页内联动", () => {
       },
     });
     expect(screen.getAllByLabelText("自动切换提示")).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 1, name: "驾驶台" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "实时工程师" })).toBeVisible();
   });
 
   it("关闭自动切换后比赛开始只在原页面显示页内提示，可手动进入实时视图", async () => {
     const api = new FakePitWallApi({ isHost: true, confirmed: true });
     api.settings = { ...api.settings, autoSwitchToLive: false };
     const { queryClient, user } = renderApp("/prepare");
-    await screen.findByRole("heading", { level: 1, name: "备战" });
-    expect((await screen.findAllByText("未开始接收")).length).toBeGreaterThan(0);
+    await screen.findByRole("heading", { level: 1, name: "比赛计划" });
+    expect((await screen.findAllByText("已停止")).length).toBeGreaterThan(0);
     await waitForHostSettingsRequest(api);
 
     pushTelemetry(api, queryClient, raceStatus(api.telemetry, "冲刺赛", "race-2"));
@@ -106,36 +106,36 @@ describe("比赛开始与结束的页内联动", () => {
     expect(prompt).toBeVisible();
     expect(prompt).toHaveTextContent("比赛已开始（冲刺赛）");
     expect(prompt).toHaveTextContent(/自动切换实时视图已关闭，当前停留在原页面/);
-    expect(screen.getByRole("heading", { level: 1, name: "备战" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "比赛计划" })).toBeVisible();
     expect(screen.queryByLabelText("自动切换提示")).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     await user.click(within(prompt).getByRole("link", { name: "进入实时视图" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "驾驶台" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "实时工程师" })).toBeVisible();
     await waitFor(() => expect(screen.queryByLabelText("比赛开始提示")).not.toBeInTheDocument());
   });
 
   it("比赛正常结束时显示非阻断复盘入口，保留实时画面直至关闭，不强制跳转，新场次结束再次提示", async () => {
     const api = new FakePitWallApi({ isHost: true, confirmed: true });
-    const { queryClient, user } = renderApp("/");
-    await screen.findByRole("heading", { level: 1, name: "驾驶台" });
-    expect((await screen.findAllByText("未开始接收")).length).toBeGreaterThan(0);
+    const { queryClient, user } = renderApp("/live");
+    await screen.findByRole("heading", { level: 1, name: "实时工程师" });
+    expect((await screen.findAllByText("已停止")).length).toBeGreaterThan(0);
 
     pushTelemetry(api, queryClient, raceStatus(api.telemetry, "正赛", "race-1"));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "驾驶台" })).toBeVisible());
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "实时工程师" })).toBeVisible());
     pushTelemetry(api, queryClient, raceStatus(api.telemetry, "正赛", "race-1", true));
 
     const banner = await screen.findByLabelText("比赛结束提示");
     expect(banner).toHaveTextContent("比赛结束 · 查看复盘");
     expect(banner).toHaveTextContent("巴林国际赛道 · 正赛 已归档；实时画面保留，不会强制跳转。");
     const review = within(banner).getByRole("link", { name: "查看复盘" });
-    expect(review).toHaveAttribute("href", "/history");
-    expect(screen.getByRole("heading", { level: 1, name: "驾驶台" })).toBeVisible();
+    expect(review).toHaveAttribute("href", "/data?section=records&view=history");
+    expect(screen.getByRole("heading", { level: 1, name: "实时工程师" })).toBeVisible();
     expect(screen.queryByRole("heading", { level: 1, name: "历史" })).not.toBeInTheDocument();
 
     await user.click(within(banner).getByRole("button", { name: "关闭提示" }));
     await waitFor(() => expect(screen.queryByLabelText("比赛结束提示")).not.toBeInTheDocument());
-    expect(screen.getByRole("heading", { level: 1, name: "驾驶台" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "实时工程师" })).toBeVisible();
 
     pushTelemetry(api, queryClient, raceStatus(api.telemetry, "冲刺赛", "race-2", true));
     expect(await screen.findByLabelText("比赛结束提示")).toHaveTextContent("巴林国际赛道 · 冲刺赛");

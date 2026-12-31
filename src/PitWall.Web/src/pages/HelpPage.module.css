@@ -1,0 +1,287 @@
+.page {
+  display: grid;
+  min-width: 0;
+  gap: 22px;
+}
+
+.page > * {
+  min-width: 0;
+}
+
+.section {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+  padding: clamp(18px, 2.5vw, 26px);
+  overflow-wrap: anywhere;
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sectionHeader > * {
+  min-width: 0;
+}
+
+.sectionHeader h2,
+.section > h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 19px;
+  line-height: 1.4;
+}
+
+.section > p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+.metaGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--border);
+}
+
+.metaGrid > div {
+  min-width: 0;
+  background: var(--workspace);
+  padding: 12px 14px;
+}
+
+.metaGrid dt {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+}
+
+.metaGrid dd {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0;
+  color: var(--text);
+  font-family: var(--font-data);
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.metaGrid dd small {
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+}
+
+.section > p.error {
+  margin: 0;
+  border: 1px solid rgb(255 59 48 / 35%);
+  border-radius: 8px;
+  background: rgb(225 6 0 / 10%);
+  padding: 10px 12px;
+  color: #ffd9d6;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.error button {
+  margin-left: 10px;
+}
+
+.keyPoints {
+  display: grid;
+  gap: 8px;
+  border-left: 2px solid var(--info);
+  background: rgb(45 212 232 / 5%);
+  padding: 10px 14px;
+}
+
+.keyPoints h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.keyPoints ol {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.keyPoints li {
+  padding-left: 2px;
+}
+
+.disclaimerCard {
+  min-width: 0;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+
+.bulletList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+.gameGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+.gameCard {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--workspace);
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+
+.gameHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gameHeader h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.gameHeader > span {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.gameMeta {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--border);
+}
+
+.gameMeta > div {
+  min-width: 0;
+  background: var(--panel);
+  padding: 9px 10px;
+}
+
+.gameMeta dt {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.gameMeta dd {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-family: var(--font-data);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.gameHint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.faqList {
+  display: grid;
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--border);
+}
+
+.faqItem {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  background: var(--workspace);
+  padding: 13px 14px;
+}
+
+.faqItem h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.faqItem p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.linkGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.settingLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--panel-raised);
+  padding: 8px 13px;
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.settingLink:hover {
+  border-color: #485965;
+  color: var(--text);
+}

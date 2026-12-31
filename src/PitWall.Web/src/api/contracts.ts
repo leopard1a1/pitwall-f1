@@ -206,15 +206,102 @@ export type SetupTestWeather = "Dry" | "Damp" | "Wet";
 export interface SetupSuggestionDto {
   parameter: string;
   name: string;
-  value: number;
-  low: number;
-  high: number;
-  confidence: number;
+  value: number | null;
+  low: number | null;
+  high: number | null;
+  confidence: number | null;
   locked: boolean;
   wouldHaveBeen: number | null;
   reason: string;
   tradeoff: string;
   source: string;
+}
+
+export interface SetupCatalogParameterDto {
+  parameter: string;
+  group: string;
+  name: string;
+  unit: string;
+  decimals: number;
+  minimum: number;
+  maximum: number;
+  step: number;
+  minimumLabel: string | null;
+  maximumLabel: string | null;
+  direction: string;
+  reason: string;
+  tradeoff: string;
+  stepsVerified: boolean;
+  stepSource: string;
+}
+
+export interface SetupCatalogDto {
+  game: GameTitle;
+  version: string;
+  stepsVerified: boolean;
+  verificationNote: string;
+  parameters: SetupCatalogParameterDto[];
+}
+
+export interface TrackFactDto {
+  key: string;
+  label: string;
+  value: string | null;
+  unit: string;
+  source: string;
+  isProvided: boolean;
+  isModelValue: boolean;
+}
+
+export interface TrackCharacteristicDto {
+  key: string;
+  label: string;
+  unit: string;
+  value: number;
+  source: string;
+  isModelValue: boolean;
+  note: string;
+}
+
+export interface TrackBaselineDto {
+  weather: string;
+  name: string;
+  source: string;
+  verificationNote: string;
+  verifiedAt: string | null;
+  values: Record<string, number>;
+}
+
+export interface TrackDto {
+  id: string;
+  order: number;
+  name: string;
+  originalName: string;
+  grandPrix: string;
+  country: string;
+  city: string;
+  isAdditional: boolean;
+  trackType: string;
+  aliases: string[];
+  lengthMetres: number | null;
+  turns: number | null;
+  standardLaps: number | null;
+  facts: TrackFactDto[];
+  characteristicsComplete: boolean;
+  characteristics: TrackCharacteristicDto[];
+  dryBaseline: TrackBaselineDto | null;
+  wetBaseline: TrackBaselineDto | null;
+  dryBaselineNote: string;
+  wetBaselineNote: string;
+}
+
+export interface TrackCatalogDto {
+  game: GameTitle;
+  version: string;
+  verificationNote: string;
+  tracks: TrackDto[];
+  dryBaselineCount: number;
+  wetBaselineCount: number;
 }
 
 export interface SetupVersionDto {

@@ -4,7 +4,7 @@ import { FakePitWallApi } from "./fakes";
 import { renderApp } from "./renderApp";
 
 describe("首次使用确认门", () => {
-  it("主机未确认时只显示四条重点和完整声明入口，确认后进入驾驶台并携带 CSRF", async () => {
+  it("主机未确认时只显示四条重点和完整声明入口，确认后进入总览并携带 CSRF", async () => {
     const api = new FakePitWallApi({ isHost: true, confirmed: false });
     const { user } = renderApp("/");
 
@@ -20,7 +20,7 @@ describe("首次使用确认门", () => {
 
     await user.click(within(dialog).getByRole("button", { name: "我已阅读并了解" }));
 
-    expect(await screen.findByRole("heading", { level: 1, name: "驾驶台" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "总览" })).toBeVisible();
     const confirm = api.requests.find((request) => request.path.endsWith("/disclaimer/confirm"));
     expect(confirm?.method).toBe("POST");
     expect(confirm?.headers.get("X-PitWall-CSRF")).toBe("test-csrf");

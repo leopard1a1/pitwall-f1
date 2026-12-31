@@ -28,20 +28,119 @@ public sealed class SetupEngineTests
         var second = SetupEngine.Generate(GameTitle.F1_25, Input(), Now.AddMinutes(1));
         var definitions = GameCatalog.For(GameTitle.F1_25).Parameters;
 
+        Assert.Equal(21, definitions.Count);
         Assert.Equal(definitions.Count, first.Suggestions.Count);
         Assert.Equal(first.Suggestions.Select(item => item.Value), second.Suggestions.Select(item => item.Value));
         Assert.Equal(first.InputFingerprint, second.InputFingerprint);
         Assert.NotEqual(first.Id, second.Id);
+        Assert.Equal(9, first.Suggestions.Count(item => item.Value is not null));
+        Assert.Equal(12, first.Suggestions.Count(item => item.Value is null));
         foreach (var suggestion in first.Suggestions)
         {
             var definition = definitions.Single(item => item.Parameter == suggestion.Parameter);
-            Assert.InRange(suggestion.Value, definition.Minimum, definition.Maximum);
-            Assert.Equal(0m, (suggestion.Value - definition.Minimum) % definition.Step);
-            Assert.True(suggestion.Low <= suggestion.Value && suggestion.Value <= suggestion.High);
             Assert.False(string.IsNullOrWhiteSpace(suggestion.Reason));
             Assert.False(string.IsNullOrWhiteSpace(suggestion.Tradeoff));
             Assert.Equal("辅助估算，不保证游戏内效果。", first.Disclaimer);
+            if (suggestion.Value is null)
+            {
+                Assert.Null(suggestion.Low);
+                Assert.Null(suggestion.High);
+                Assert.Null(suggestion.Confidence);
+                Assert.Contains("未覆盖", suggestion.Source, StringComparison.Ordinal);
+                continue;
+            }
+
+            Assert.True(GameSetupCatalog.IsLegal(definition, suggestion.Value.Value));
+            Assert.NotNull(suggestion.Low);
+            Assert.NotNull(suggestion.High);
+            Assert.NotNull(suggestion.Confidence);
+            Assert.True(suggestion.Low <= suggestion.Value && suggestion.Value <= suggestion.High);
+            Assert.Equal(0m, (suggestion.Value.Value - definition.Minimum) % definition.Step);
         }
+    }
+
+    [Fact]
+    public void Catalog_is_unified_for_every_f1_game_with_21_fields_and_explicit_units()
+    {
+        var games = Enum.GetValues<GameTitle>();
+        var catalogs = games.Select(GameCatalog.For).ToArray();
+        Assert.All(catalogs, catalog =>
+        {
+            Assert.Equal(GameCatalog.UnifiedCatalogVersion, catalog.Version);
+            Assert.False(catalog.VerifiedByGameUi);
+            Assert.Equal(21, catalog.Parameters.Count);
+            Assert.Equal(catalogs[0].Parameters.Select(item => item.Name), catalog.Parameters.Select(item => item.Name));
+            Assert.Equal(catalogs[0].Parameters.Select(item => item.Parameter), catalog.Parameters.Select(item => item.Parameter));
+            Assert.Equal(7, catalog.Parameters.Select(item => item.Group).Distinct().Count());
+            Assert.All(catalog.Parameters, definition => Assert.False(definition.StepsVerified));
+        });
+
+        var f1 = GameCatalog.For(GameTitle.F1_23);
+        Assert.Equal("前翼气动设置", f1.Definition(SetupParameter.FrontWing).Name);
+        Assert.Equal("尾翼气动设置", f1.Definition(SetupParameter.RearWing).Name);
+        Assert.Equal("油门差速器调节", f1.Definition(SetupParameter.OnThrottleDifferential).Name);
+        Assert.Equal("非油门差速器调节", f1.Definition(SetupParameter.OffThrottleDifferential).Name);
+        Assert.Equal("前轮垂直倾角", f1.Definition(SetupParameter.FrontCamber).Name);
+        Assert.Equal("后轮垂直倾角", f1.Definition(SetupParameter.RearCamber).Name);
+        Assert.Equal("前轮前束", f1.Definition(SetupParameter.FrontToe).Name);
+        Assert.Equal("后轮前束", f1.Definition(SetupParameter.RearToe).Name);
+        Assert.Equal("前悬挂", f1.Definition(SetupParameter.FrontSuspension).Name);
+        Assert.Equal("后悬挂", f1.Definition(SetupParameter.RearSuspension).Name);
+        Assert.Equal("前防倾杆", f1.Definition(SetupParameter.FrontAntiRollBar).Name);
+        Assert.Equal("后防倾杆", f1.Definition(SetupParameter.RearAntiRollBar).Name);
+        Assert.Equal("前轮车身高度", f1.Definition(SetupParameter.FrontRideHeight).Name);
+        Assert.Equal("后轮车身高度", f1.Definition(SetupParameter.RearRideHeight).Name);
+        Assert.Equal("刹车压力", f1.Definition(SetupParameter.BrakePressure).Name);
+        Assert.Equal("前轮刹车分配", f1.Definition(SetupParameter.FrontBrakeDistributionPercent).Name);
+        Assert.Equal("右前胎压", f1.Definition(SetupParameter.FrontRightTyrePressurePsi).Name);
+        Assert.Equal("左前胎压", f1.Definition(SetupParameter.FrontLeftTyrePressurePsi).Name);
+        Assert.Equal("右后胎压", f1.Definition(SetupParameter.RearRightTyrePressurePsi).Name);
+        Assert.Equal("左后胎压", f1.Definition(SetupParameter.RearLeftTyrePressurePsi).Name);
+        Assert.Equal("载油量", f1.Definition(SetupParameter.FuelLoadKg).Name);
+
+        Assert.Equal("公斤", f1.Definition(SetupParameter.FuelLoadKg).Unit);
+        Assert.Equal("%", f1.Definition(SetupParameter.FrontBrakeDistributionPercent).Unit);
+        Assert.Equal("°", f1.Definition(SetupParameter.FrontCamber).Unit);
+        Assert.Equal("psi", f1.Definition(SetupParameter.FrontRightTyrePressurePsi).Unit);
+        Assert.Equal("软 1", f1.Definition(SetupParameter.FrontSuspension).MinimumLabel);
+        Assert.Equal("硬 41", f1.Definition(SetupParameter.FrontSuspension).MaximumLabel);
+        Assert.Equal(22.0m, f1.Definition(SetupParameter.FrontLeftTyrePressurePsi).Minimum);
+        Assert.Equal(25.0m, f1.Definition(SetupParameter.FrontLeftTyrePressurePsi).Maximum);
+        Assert.Equal(20.0m, f1.Definition(SetupParameter.RearRightTyrePressurePsi).Minimum);
+        Assert.Equal(23.0m, f1.Definition(SetupParameter.RearRightTyrePressurePsi).Maximum);
+        Assert.Equal(5m, f1.Definition(SetupParameter.FuelLoadKg).Minimum);
+        Assert.Equal(110m, f1.Definition(SetupParameter.FuelLoadKg).Maximum);
+
+        var names = Enum.GetNames<SetupParameter>();
+        Assert.DoesNotContain("BrakeBiasPercent", names);
+        Assert.DoesNotContain("FrontTyrePressurePsi", names);
+        Assert.DoesNotContain("RearTyrePressurePsi", names);
+    }
+
+    [Theory]
+    [InlineData(SetupParameter.RearSuspension, 41, true)]
+    [InlineData(SetupParameter.RearSuspension, 42, false)]
+    [InlineData(SetupParameter.RearToe, 0.30, true)]
+    [InlineData(SetupParameter.RearToe, 0.31, false)]
+    [InlineData(SetupParameter.RearRightTyrePressurePsi, 20.0, true)]
+    [InlineData(SetupParameter.RearRightTyrePressurePsi, 23.0, true)]
+    [InlineData(SetupParameter.RearRightTyrePressurePsi, 24.0, false)]
+    [InlineData(SetupParameter.FrontCamber, -3.50, true)]
+    [InlineData(SetupParameter.FrontCamber, -3.51, false)]
+    [InlineData(SetupParameter.FrontCamber, -3.005, false)]
+    [InlineData(SetupParameter.FuelLoadKg, 5, true)]
+    [InlineData(SetupParameter.FuelLoadKg, 110, true)]
+    [InlineData(SetupParameter.FuelLoadKg, 4, false)]
+    [InlineData(SetupParameter.BrakePressure, 80, true)]
+    [InlineData(SetupParameter.BrakePressure, 100, true)]
+    [InlineData(SetupParameter.BrakePressure, 101, false)]
+    [InlineData(SetupParameter.FrontToe, 0.00, true)]
+    [InlineData(SetupParameter.FrontToe, 0.10, true)]
+    [InlineData(SetupParameter.FrontToe, 0.11, false)]
+    public void Unified_catalog_boundaries_follow_legal_step_values(SetupParameter parameter, decimal value, bool legal)
+    {
+        var definition = GameCatalog.For(GameTitle.F1_23).Definition(parameter);
+        Assert.Equal(legal, GameSetupCatalog.IsLegal(definition, value));
     }
 
     [Fact]
@@ -58,10 +157,34 @@ public sealed class SetupEngineTests
         Assert.Contains("未采用变更", locked.Reason, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Multiple_locks_are_preserved_independently_in_the_same_generation()
+    {
+        var locks = new Dictionary<SetupParameter, decimal>
+        {
+            [SetupParameter.FrontWing] = 1m,
+            [SetupParameter.RearWing] = 2m,
+            [SetupParameter.RearRideHeight] = 31m,
+            [SetupParameter.RearRightTyrePressurePsi] = 20.0m,
+        };
+        var result = SetupEngine.Generate(GameTitle.F1_25, Input() with { LockedValues = locks }, Now);
+
+        Assert.Equal(1m, result.Suggestions.Single(item => item.Parameter == SetupParameter.FrontWing).Value);
+        Assert.Equal(2m, result.Suggestions.Single(item => item.Parameter == SetupParameter.RearWing).Value);
+        Assert.Equal(31m, result.Suggestions.Single(item => item.Parameter == SetupParameter.RearRideHeight).Value);
+        var tyre = result.Suggestions.Single(item => item.Parameter == SetupParameter.RearRightTyrePressurePsi);
+        Assert.True(tyre.Locked);
+        Assert.Null(tyre.Value);
+    }
+
     [Theory]
     [InlineData(SetupParameter.FrontWing, 51)]
-    [InlineData(SetupParameter.BrakeBiasPercent, 50.3)]
-    [InlineData(SetupParameter.FrontTyrePressurePsi, 19.9)]
+    [InlineData(SetupParameter.FrontBrakeDistributionPercent, 50.3)]
+    [InlineData(SetupParameter.FrontRightTyrePressurePsi, 19.9)]
+    [InlineData(SetupParameter.RearSuspension, 42)]
+    [InlineData(SetupParameter.RearToe, 0.31)]
+    [InlineData(SetupParameter.FrontCamber, -3.51)]
+    [InlineData(SetupParameter.FuelLoadKg, 4)]
     public void Locked_value_outside_catalog_or_step_is_rejected(SetupParameter parameter, decimal value)
     {
         var input = Input() with { LockedValues = new Dictionary<SetupParameter, decimal> { [parameter] = value } };
@@ -78,10 +201,35 @@ public sealed class SetupEngineTests
         var badTraction = SetupEngine.Generate(GameTitle.F1_25, Input() with { Feedback = new PracticeFeedback(0, 0, -2, null) }, Now);
 
         Assert.True(Value(wet, SetupParameter.RearWing) > Value(dry, SetupParameter.RearWing));
-        Assert.True(Value(wet, SetupParameter.FrontTyrePressurePsi) < Value(dry, SetupParameter.FrontTyrePressurePsi));
+        Assert.Null(RawValue(wet, SetupParameter.FrontRightTyrePressurePsi));
         Assert.True(Value(understeer, SetupParameter.FrontWing) > Value(dry, SetupParameter.FrontWing));
         Assert.True(Value(badTraction, SetupParameter.OnThrottleDifferential) > Value(dry, SetupParameter.OnThrottleDifferential));
         Assert.Contains(wet.Suggestions, item => item.Reason.Contains("湿地", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void New_fields_are_explicitly_uncovered_and_the_ui_never_receives_invented_values()
+    {
+        var result = SetupEngine.Generate(GameTitle.F1_25, Input(), Now);
+        foreach (var parameter in new[]
+                 {
+                     SetupParameter.FuelLoadKg, SetupParameter.FrontCamber, SetupParameter.RearCamber,
+                     SetupParameter.FrontToe, SetupParameter.RearToe, SetupParameter.FrontSuspension,
+                     SetupParameter.RearSuspension, SetupParameter.BrakePressure,
+                     SetupParameter.FrontRightTyrePressurePsi, SetupParameter.FrontLeftTyrePressurePsi,
+                     SetupParameter.RearRightTyrePressurePsi, SetupParameter.RearLeftTyrePressurePsi,
+                 })
+        {
+            var suggestion = result.Suggestions.Single(item => item.Parameter == parameter);
+            Assert.Null(suggestion.Value);
+            Assert.Null(suggestion.Low);
+            Assert.Null(suggestion.High);
+            Assert.Null(suggestion.Confidence);
+            Assert.Contains("未覆盖", suggestion.Source, StringComparison.Ordinal);
+        }
+
+        Assert.Contains(result.MissingBasis, item => item.Contains("临时步进", StringComparison.Ordinal));
+        Assert.Contains(result.Analysis!.Assumptions, item => item.Contains("9 项", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -104,11 +252,14 @@ public sealed class SetupEngineTests
         var unknownTrack = SetupEngine.Generate(GameTitle.F1_25, Input() with { TrackName = "未收录测试赛道" }, Now);
         var noFeedback = SetupEngine.Generate(GameTitle.F1_25, Input() with { Feedback = null }, Now);
 
-        Assert.True(unknownTrack.Suggestions[0].Confidence < known.Suggestions[0].Confidence);
+        var knownWing = Suggestion(known, SetupParameter.FrontWing);
+        var unknownWing = Suggestion(unknownTrack, SetupParameter.FrontWing);
+        var noFeedbackWing = Suggestion(noFeedback, SetupParameter.FrontWing);
+        Assert.True(unknownWing.Confidence < knownWing.Confidence);
         Assert.Contains(unknownTrack.MissingBasis, item => item.Contains("赛道", StringComparison.Ordinal));
-        Assert.True(noFeedback.Suggestions[0].Confidence < known.Suggestions[0].Confidence);
+        Assert.True(noFeedbackWing.Confidence < knownWing.Confidence);
         Assert.Contains(noFeedback.MissingBasis, item => item.Contains("练习反馈", StringComparison.Ordinal));
-        Assert.True(unknownTrack.Suggestions[0].High - unknownTrack.Suggestions[0].Low >= known.Suggestions[0].High - known.Suggestions[0].Low);
+        Assert.True(unknownWing.High - unknownWing.Low >= knownWing.High - knownWing.Low);
     }
 
     [Fact]
@@ -133,8 +284,8 @@ public sealed class SetupEngineTests
         Assert.Equal(
             withoutCurrent.Suggestions.Select(item => item.Value),
             withCurrent.Suggestions.Select(item => item.Value));
-        Assert.Equal("setup-model/1", withCurrent.Analysis.ModelVersion);
         Assert.Equal(SetupModelEngine.Version, withCurrent.Analysis.ModelVersion);
+        Assert.Equal("setup-model/2", withCurrent.Analysis.ModelVersion);
     }
 
     [Fact]
@@ -186,7 +337,7 @@ public sealed class SetupEngineTests
         Assert.NotEqual(qualifying.InputFingerprint, tyres.InputFingerprint);
         Assert.Equal(SetupObjective.RaceBalance, fresh.Analysis!.Objective);
         var badCurrent = CurrentValues();
-        badCurrent[SetupParameter.BrakeBiasPercent] = 50.3m;
+        badCurrent[SetupParameter.FrontBrakeDistributionPercent] = 50.3m;
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             SetupEngine.Generate(
                 GameTitle.F1_25,
@@ -241,8 +392,10 @@ public sealed class SetupEngineTests
         Assert.True(calibrated.Analysis.ConfidenceAdjustment > 0m);
         Assert.Contains("不改变参数值", calibrated.Analysis.CalibrationNote);
         Assert.Equal(baseline.Suggestions.Select(item => item.Value), calibrated.Suggestions.Select(item => item.Value));
-        Assert.All(calibrated.Suggestions, item => Assert.True(item.Confidence >= baseline.Suggestions
-            .Single(source => source.Parameter == item.Parameter).Confidence));
+        Assert.All(
+            calibrated.Suggestions.Where(item => item.Confidence is not null),
+            item => Assert.True(item.Confidence!.Value >= baseline.Suggestions
+                .Single(source => source.Parameter == item.Parameter).Confidence!.Value));
 
         var insufficient = SetupEngine.Generate(
             GameTitle.F1_25,
@@ -253,8 +406,14 @@ public sealed class SetupEngineTests
         Assert.Equal(baseline.Suggestions.Select(item => item.Value), insufficient.Suggestions.Select(item => item.Value));
     }
 
-    private static decimal Value(SetupVersion version, SetupParameter parameter) =>
+    private static SetupParameterSuggestion Suggestion(SetupVersion version, SetupParameter parameter) =>
+        version.Suggestions.Single(item => item.Parameter == parameter);
+
+    private static decimal? RawValue(SetupVersion version, SetupParameter parameter) =>
         version.Suggestions.Single(item => item.Parameter == parameter).Value;
+
+    private static decimal Value(SetupVersion version, SetupParameter parameter) =>
+        RawValue(version, parameter) ?? throw new InvalidOperationException($"{parameter} 未覆盖，不应作为有值推荐读取。");
 
     private static Dictionary<SetupParameter, decimal> CurrentValues() => new()
     {
@@ -262,13 +421,23 @@ public sealed class SetupEngineTests
         [SetupParameter.RearWing] = 25m,
         [SetupParameter.OnThrottleDifferential] = 55m,
         [SetupParameter.OffThrottleDifferential] = 55m,
+        [SetupParameter.FrontCamber] = -3.00m,
+        [SetupParameter.RearCamber] = -1.50m,
+        [SetupParameter.FrontToe] = 0.05m,
+        [SetupParameter.RearToe] = 0.25m,
+        [SetupParameter.FrontSuspension] = 40m,
+        [SetupParameter.RearSuspension] = 13m,
         [SetupParameter.FrontAntiRollBar] = 6m,
         [SetupParameter.RearAntiRollBar] = 6m,
-        [SetupParameter.FrontRideHeight] = 6m,
-        [SetupParameter.RearRideHeight] = 6m,
-        [SetupParameter.BrakeBiasPercent] = 56m,
-        [SetupParameter.FrontTyrePressurePsi] = 22.8m,
-        [SetupParameter.RearTyrePressurePsi] = 22.8m,
+        [SetupParameter.FrontRideHeight] = 40m,
+        [SetupParameter.RearRideHeight] = 40m,
+        [SetupParameter.BrakePressure] = 100m,
+        [SetupParameter.FrontBrakeDistributionPercent] = 56m,
+        [SetupParameter.FrontRightTyrePressurePsi] = 22.7m,
+        [SetupParameter.FrontLeftTyrePressurePsi] = 22.7m,
+        [SetupParameter.RearRightTyrePressurePsi] = 20.3m,
+        [SetupParameter.RearLeftTyrePressurePsi] = 20.3m,
+        [SetupParameter.FuelLoadKg] = 20m,
     };
 
     private static SetupInput Input() => new(

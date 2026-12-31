@@ -281,10 +281,18 @@ describe("对话与提案记录页面", () => {
       message: null,
     };
     const { user } = renderApp("/");
-    expect(await screen.findByRole("link", { name: "记录" })).toHaveAttribute("href", "/records");
+    const engineerPanel = await screen.findByRole("complementary", { name: "工程师面板" });
+    expect(await within(engineerPanel).findByRole("link", { name: "记录" })).toHaveAttribute(
+      "href",
+      "/data?section=records&view=ai-records",
+    );
 
-    await user.click(screen.getByRole("link", { name: "设置" }));
-    await user.click(await screen.findByRole("link", { name: "AI 模型" }));
-    expect(await screen.findByRole("link", { name: "查看本机对话与提案记录" })).toHaveAttribute("href", "/records");
+    await user.click(screen.getByRole("link", { name: "数据" }));
+    const dataNav = await screen.findByRole("navigation", { name: "数据分区" });
+    await user.click(within(dataNav).getByRole("link", { name: "AI 与语音" }));
+    expect(await screen.findByRole("link", { name: "查看本机对话与提案记录" })).toHaveAttribute(
+      "href",
+      "/data?section=records&view=ai-records",
+    );
   });
 });

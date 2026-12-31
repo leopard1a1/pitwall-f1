@@ -18,6 +18,15 @@ internal static class StrategyRequests
         GarageStore garage,
         TrackRateService? rates = null)
     {
+        if (!TrackCatalog.IsCatalogTrack(request.Game, request.TrackName))
+        {
+            throw new ApiProblemException(
+                400,
+                "TRACK_NOT_IN_CATALOG",
+                "该赛道不在当前游戏的赛道目录中。",
+                "请刷新赛道目录并重新选择当前游戏的赛道，不会把其它游戏的赛道自动带入。");
+        }
+
         if (!Enum.TryParse<RiskAppetite>(request.Risk, ignoreCase: false, out var risk))
         {
             throw new ApiProblemException(400, "STRATEGY_RISK_INVALID", "风险偏好不是已识别选项。", "请选择保守、均衡或激进。");

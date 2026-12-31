@@ -36,6 +36,7 @@ import type {
   SessionReviewSummaryDto,
   SessionDeletedDto,
   SetupHistoryDto,
+  SetupCatalogDto,
   SetupTestHistoryDto,
   SetupTestRecordDeletedDto,
   SetupTestRecordDto,
@@ -52,6 +53,7 @@ import type {
   UpdateDriverPreferenceRequest,
   UpdateAiConfigRequest,
   TelemetryStatusDto,
+  TrackCatalogDto,
   TrackRatesDto,
   UpdateManualRateRequest,
   UpdateSettingsRequest,
@@ -193,6 +195,10 @@ export const api = {
     ),
   generateSetup: (request: GenerateSetupRequest, csrfToken: string) =>
     sendJson<SetupVersionDto, GenerateSetupRequest>("/api/v1/setups/generate", "POST", request, csrfToken),
+  setupCatalog: (game: GameTitle) =>
+    getJson<SetupCatalogDto>(`/api/v1/setups/catalog?game=${game}`),
+  trackCatalog: (game: GameTitle) =>
+    getJson<TrackCatalogDto>(`/api/v1/tracks/catalog?game=${game}`),
   saveSetup: (request: GenerateSetupRequest, csrfToken: string) =>
     sendJson<SetupVersionDto, GenerateSetupRequest>("/api/v1/setups", "POST", request, csrfToken),
   setupHistory: (game: GameTitle, trackName: string) =>

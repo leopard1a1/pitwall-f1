@@ -15,12 +15,53 @@ async function openEngineer(page: Page) {
     return panel;
   }
 
-  await page.getByRole("button", { name: "切换工程师面板" }).click();
+  await page.getByRole("button", { name: "打开 AI 工程师", exact: true }).click();
   await expect(panel).toBeVisible();
   return panel;
 }
 
-test("本机完成首次确认、进入驾驶台，刷新后确认仍然存在", async ({ page }) => {
+const setupCurrentSamples: Record<string, number> = {
+  "前翼气动设置": 25,
+  "尾翼气动设置": 25,
+  "油门差速器调节": 55,
+  "非油门差速器调节": 55,
+  "前轮垂直倾角": -3.00,
+  "后轮垂直倾角": -1.50,
+  "前轮前束": 0.05,
+  "后轮前束": 0.25,
+  "前悬挂": 40,
+  "后悬挂": 13,
+  "前防倾杆": 6,
+  "后防倾杆": 6,
+  "前轮车身高度": 40,
+  "后轮车身高度": 40,
+  "刹车压力": 100,
+  "前轮刹车分配": 56,
+  "右前胎压": 22.7,
+  "左前胎压": 22.7,
+  "右后胎压": 20.3,
+  "左后胎压": 20.3,
+  "载油量": 20,
+};
+
+// Native range controls only emit a value change when the thumb moves. Dispatch pointerdown
+// first (the UI writes a legal midpoint on first interaction) and then set the real value the
+// same way the browser does, so the controlled React slider receives a genuine input event.
+async function setSetupCurrentValues(page: Page, overrides: Record<string, number> = {}) {
+  for (const [name, sample] of Object.entries(setupCurrentSamples)) {
+    const slider = page.getByRole("slider", { name: `${name} 当前值`, exact: true });
+    await slider.dispatchEvent("pointerdown");
+    await slider.evaluate((element, next) => {
+      const input = element as HTMLInputElement;
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      setter?.call(input, String(next));
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }, overrides[name] ?? sample);
+  }
+}
+
+test("本机完成首次确认、进入总览，刷新后确认仍然存在", async ({ page }) => {
   const runtimeErrors: string[] = [];
   page.on("pageerror", (error) => runtimeErrors.push(error.message));
   page.on("console", (message) => {
@@ -46,32 +87,248 @@ test("本机完成首次确认、进入驾驶台，刷新后确认仍然存在",
     }
   });
 
-  await expect(page.getByRole("heading", { level: 1, name: "驾驶台" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "总览" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "主导航" })).toBeVisible();
   await expect(page.getByText("非官方粉丝工具 · DeepSeek Harness 辅助生成")).toBeVisible();
   await expect(await openEngineer(page)).toBeVisible();
   await expect(page.getByText("内置算法继续工作")).toBeVisible();
+  await expect.poll(() => receivedTelemetryFrame, { timeout: 7_000 }).toBe(true);
+
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "总览" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "使用前须知" })).toHaveCount(0);
+  expect(runtimeErrors).toEqual([]);
+
+  // 离线提醒随实时能力移到 /live，不再位于总览。
+  await page.goto(`${state.url}/live`);
+  await expect(page.getByRole("heading", { level: 1, name: "实时工程师" })).toBeVisible();
   const reminders = page.getByRole("region", { name: "离线提醒" });
   await expect(reminders).toBeVisible();
   await expect(reminders.getByRole("heading", { name: "离线提醒（0）" })).toBeVisible();
   await expect(reminders.getByText(/当前没有活跃提醒。提醒只在收到有效游戏数据/)).toBeVisible();
-  await expect.poll(() => receivedTelemetryFrame, { timeout: 7_000 }).toBe(true);
-
-  await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "驾驶台" })).toBeVisible();
-  await expect(page.getByRole("dialog", { name: "使用前须知" })).toHaveCount(0);
-  expect(runtimeErrors).toEqual([]);
 });
 
-test("真实局域网来源不能调用主机接口，设置页只剩只读声明", async ({ browser }) => {
+test("G1 工程师面板打开后切七页保持打开与内容，桌面主导航仍可操作", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(state.url);
+  await expect(page.getByRole("heading", { level: 1, name: "总览" })).toBeVisible();
+
+  const panel = await openEngineer(page);
+  await expect(page.getByRole("button", { name: "关闭 AI 工程师", exact: true })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(panel.getByRole("heading", { name: "工程师面板" })).toBeVisible();
+  await expect(panel.getByText("内置算法继续工作")).toBeVisible();
+  await expect(panel.getByText("未连接 AI", { exact: true })).toBeVisible();
+  await expect(panel.getByRole("textbox")).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "关闭工程师面板" })).toBeVisible();
+  await expect(page.locator("dialog, [role='dialog'], [role='alertdialog']")).toHaveCount(0);
+
+  // Mark the mounted panel node so a remount caused by page navigation would be detectable.
+  await panel.evaluate((node) => {
+    (node as HTMLElement).dataset.g1PanelToken = "kept";
+  });
+
+  const primaryNav = page.getByRole("navigation", { name: "主导航" });
+  const pages = [
+    { label: "总览", path: "/", heading: "总览" },
+    { label: "调教", path: "/setup", heading: "调教工作台" },
+    { label: "赛道", path: "/tracks", heading: "赛道情报" },
+    { label: "计划", path: "/plan", heading: "比赛计划" },
+    { label: "实时", path: "/live", heading: "实时工程师" },
+    { label: "数据", path: "/data", heading: "数据与设置" },
+    { label: "声明与帮助", path: "/help", heading: "声明与帮助" },
+  ] as const;
+  for (const item of pages) {
+    await primaryNav.getByRole("link", { name: item.label, exact: true }).click();
+    await expect(page).toHaveURL(new URL(item.path, state.url).toString());
+    await expect(page.getByRole("heading", { level: 1, name: item.heading, exact: true })).toBeVisible();
+    await expect(primaryNav.getByRole("link", { name: item.label, exact: true })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(panel).toBeVisible();
+    expect(await panel.evaluate((node) => (node as HTMLElement).dataset.g1PanelToken ?? null)).toBe("kept");
+    await expect(panel.getByRole("heading", { name: "工程师面板" })).toBeVisible();
+    await expect(panel.getByText("内置算法继续工作")).toBeVisible();
+    await expect(panel.getByRole("textbox")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "关闭 AI 工程师", exact: true })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+  }
+
+  // 关闭面板后主导航仍可用，打开/关闭按钮状态准确反映面板可见性。
+  await panel.getByRole("button", { name: "关闭工程师面板" }).click();
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole("button", { name: "打开 AI 工程师", exact: true })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  await primaryNav.getByRole("link", { name: "总览", exact: true }).click();
+  await expect(page).toHaveURL(new URL("/", state.url).toString());
+  await expect(page.getByRole("heading", { level: 1, name: "总览", exact: true })).toBeVisible();
+});
+
+test("G1 计划分区、数据分区与声明页入口使用新导航", async ({ page }) => {
+  await page.goto(`${state.url}/plan`);
+  await expect(page.getByRole("heading", { level: 1, name: "比赛计划" })).toBeVisible();
+  const planTabs = page.getByRole("navigation", { name: "计划分区" });
+  await expect(planTabs.getByRole("button", { name: "比赛策略" })).toHaveAttribute("aria-current", "page");
+  await expect(planTabs.getByRole("button", { name: "就绪检查" })).not.toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("region", { name: "比赛策略与主/备选" })).toBeVisible();
+  await expect(page.getByLabel("备战页面")).toHaveCount(0);
+
+  await planTabs.getByRole("button", { name: "就绪检查" }).click();
+  await expect(page).toHaveURL(`${state.url}/plan?view=readiness`);
+  await expect(planTabs.getByRole("button", { name: "就绪检查" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { level: 2, name: "就绪检查" })).toBeVisible();
+  const readiness = page.getByRole("region", { name: "就绪检查" });
+  await expect(readiness).toBeVisible();
+  await expect(readiness.getByRole("link", { name: "前往实时" })).toHaveAttribute("href", "/live");
+  await expect(readiness.getByRole("link", { name: "前往调教" })).toHaveAttribute("href", "/setup");
+  await expect(readiness.getByRole("link", { name: "前往策略" })).toHaveAttribute(
+    "href",
+    "/plan?view=strategy",
+  );
+  await expect(readiness.getByRole("link", { name: "配置 AI" })).toHaveAttribute(
+    "href",
+    "/data?section=ai&view=model",
+  );
+  await expect(readiness.getByRole("link", { name: "查看语音设置" })).toHaveAttribute(
+    "href",
+    "/data?section=ai&view=voice",
+  );
+  await expect(readiness.getByRole("link", { name: "打开连接设置" })).toHaveAttribute(
+    "href",
+    "/data?section=connection",
+  );
+
+  await planTabs.getByRole("button", { name: "比赛策略" }).click();
+  await expect(page).toHaveURL(`${state.url}/plan?view=strategy`);
+  await expect(planTabs.getByRole("button", { name: "比赛策略" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("region", { name: "比赛策略与主/备选" })).toBeVisible();
+
+  await page.goto(`${state.url}/data`);
+  await expect(page.getByRole("heading", { level: 1, name: "数据与设置" })).toBeVisible();
+  const dataNav = page.getByRole("navigation", { name: "数据分区" });
+  for (const [label, path] of [
+    ["游戏与连接", "/data?section=connection"],
+    ["AI 与语音", "/data?section=ai"],
+    ["项目与备份", "/data?section=backup"],
+    ["记录与车库", "/data?section=records"],
+  ] as const) {
+    await expect(dataNav.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", path);
+  }
+  await dataNav.getByRole("link", { name: "记录与车库", exact: true }).click();
+  await expect(page).toHaveURL(`${state.url}/data?section=records`);
+  await expect(page.getByRole("heading", { level: 1, name: "历史" })).toBeVisible();
+  const recordNav = page.getByRole("navigation", { name: "记录与车库分区" });
+  await expect(recordNav.getByRole("link", { name: "历史与复盘" })).toHaveAttribute("aria-current", "page");
+  await expect(recordNav.getByRole("link", { name: "测试与校准（前往调教页）" })).toHaveAttribute(
+    "href",
+    "/setup#setup-tests",
+  );
+  await recordNav.getByRole("link", { name: "车库" }).click();
+  await expect(page).toHaveURL(`${state.url}/data?section=records&view=garage`);
+  await expect(page.getByRole("heading", { level: 1, name: "车库" })).toBeVisible();
+  await recordNav.getByRole("link", { name: "驾驶画像" }).click();
+  await expect(page).toHaveURL(`${state.url}/data?section=records&view=profile`);
+  await expect(page.getByRole("heading", { level: 1, name: "我的驾驶" })).toBeVisible();
+  await recordNav.getByRole("link", { name: "AI 对话与提案" }).click();
+  await expect(page).toHaveURL(`${state.url}/data?section=records&view=ai-records`);
+  await expect(page.getByRole("heading", { level: 1, name: "对话与提案记录" })).toBeVisible();
+
+  await page.goto(`${state.url}/data?section=ai&view=model`);
+  await expect(page.getByRole("heading", { level: 1, name: "数据与设置" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "AI 模型" })).toBeVisible();
+  const aiNav = page.getByRole("navigation", { name: "AI 与语音分区" });
+  await expect(aiNav.getByRole("link", { name: "AI 模型" })).toHaveAttribute("aria-current", "page");
+  await aiNav.getByRole("link", { name: "语音与按键" }).click();
+  await expect(page).toHaveURL(`${state.url}/data?section=ai&view=voice`);
+  await expect(page.getByRole("heading", { level: 2, name: "语音与按键" })).toBeVisible();
+
+  await page.goto(`${state.url}/data?section=connection`);
+  await expect(page.getByRole("heading", { level: 1, name: "数据与设置" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "游戏与连接" })).toBeVisible();
+  await page.goto(`${state.url}/data?section=backup`);
+  await expect(page.getByRole("heading", { level: 1, name: "数据与设置" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "数据与备份" })).toBeVisible();
+
+  await page.goto(`${state.url}/help`);
+  await expect(page.getByRole("heading", { level: 1, name: "声明与帮助" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "完整免责声明" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "游戏与连接", exact: true })).toHaveAttribute(
+    "href",
+    "/data?section=connection",
+  );
+  await expect(page.getByRole("link", { name: "AI 与语音", exact: true })).toHaveAttribute(
+    "href",
+    "/data?section=ai&view=model",
+  );
+  await expect(page.getByRole("link", { name: "项目与备份", exact: true })).toHaveAttribute(
+    "href",
+    "/data?section=backup",
+  );
+  await expect(page.getByRole("link", { name: "记录", exact: true })).toHaveAttribute(
+    "href",
+    "/data?section=records&view=ai-records",
+  );
+  await expect(page.getByRole("link", { name: "免责声明", exact: true })).toHaveAttribute("href", "/help");
+});
+
+test("G1 旧地址客户端重定向到新路径并显示新标题", async ({ page }) => {
+  const redirects = [
+    { from: "/prepare", to: "/plan?view=readiness", heading: "比赛计划" },
+    { from: "/prepare?view=setup", to: "/setup", heading: "调教工作台" },
+    { from: "/prepare?view=strategy", to: "/plan", heading: "比赛计划" },
+    { from: "/history", to: "/data?section=records&view=history", heading: "历史" },
+    { from: "/garage", to: "/data?section=records&view=garage", heading: "车库" },
+    { from: "/profile", to: "/data?section=records&view=profile", heading: "我的驾驶" },
+    { from: "/records", to: "/data?section=records&view=ai-records", heading: "对话与提案记录" },
+    { from: "/settings?section=about", to: "/help", heading: "声明与帮助" },
+    { from: "/settings?section=connection", to: "/data?section=connection", heading: "数据与设置" },
+    { from: "/settings?section=ai", to: "/data?section=ai&view=model", heading: "数据与设置" },
+    { from: "/settings?section=voice", to: "/data?section=ai&view=voice", heading: "数据与设置" },
+    { from: "/settings?section=data", to: "/data?section=backup", heading: "数据与设置" },
+    { from: "/settings", to: "/data?section=connection", heading: "数据与设置" },
+  ] as const;
+  for (const item of redirects) {
+    await page.goto(`${state.url}${item.from}`);
+    await expect(page).toHaveURL(`${state.url}${item.to}`);
+    await expect(page.getByRole("heading", { level: 1, name: item.heading, exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /驾驶台|备战/ })).toHaveCount(0);
+  }
+});
+
+test("真实局域网来源不能调用主机接口，旧设置地址落到只读记录且无主机入口", async ({ browser }) => {
   const context = await browser.newContext({ locale: "zh-CN" });
   const page = await context.newPage();
   await page.goto(state.lanUrl);
 
-  await expect(page.getByRole("heading", { level: 1, name: "驾驶台" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "总览" })).toBeVisible();
   await page.goto(`${state.lanUrl}/settings?section=connection`);
-  await expect(page.getByRole("link", { name: "关于与免责声明" })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("link", { name: "游戏与连接" })).toHaveCount(0);
+  await expect(page).toHaveURL(`${state.lanUrl}/data?section=records&view=history`);
+  await expect(page.getByRole("heading", { level: 1, name: "历史" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "记录与车库", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.getByRole("link", { name: "游戏与连接", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "AI 与语音", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "项目与备份", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "AI 模型", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "关于与免责声明" })).toHaveCount(0);
+  await expect(page.getByText(/DEV.*开发占位/)).toHaveCount(0);
+
+  await page.goto(`${state.lanUrl}/help`);
+  await expect(page.getByRole("heading", { level: 1, name: "声明与帮助" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "完整免责声明" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "主机设置入口" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "游戏与连接", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "AI 与语音", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "项目与备份", exact: true })).toHaveCount(0);
   await expect(page.getByText(/DEV.*开发占位/)).toHaveCount(0);
 
   const direct = await page.evaluate(async () => {
@@ -98,32 +355,77 @@ test("真实局域网来源不能调用主机接口，设置页只剩只读声�
   await context.close();
 });
 
-test("1440/1024/768/390 四种视口无页面横向溢出，移动端入口正确", async ({ page }) => {
+test("1440/1024/768/390 与 200% 等效视口下七页无横向溢出且主导航/移动导航可用", async ({ page }) => {
+  test.slow();
+  const pages = [
+    { label: "总览", path: "/", heading: "总览" },
+    { label: "调教", path: "/setup", heading: "调教工作台" },
+    { label: "赛道", path: "/tracks", heading: "赛道情报" },
+    { label: "计划", path: "/plan", heading: "比赛计划" },
+    { label: "实时", path: "/live", heading: "实时工程师" },
+    { label: "数据", path: "/data", heading: "数据与设置" },
+    { label: "声明与帮助", path: "/help", heading: "声明与帮助" },
+  ] as const;
   await page.goto(state.url);
-  await expect(page.getByRole("heading", { level: 1, name: "驾驶台" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "总览" })).toBeVisible();
 
-  for (const width of [1440, 1024, 768, 390]) {
-    await page.setViewportSize({ width, height: 900 });
-    await expect
-      .poll(async () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
-      .toBe(true);
-    if (width <= 700) {
-      await expect(page.getByRole("navigation", { name: "移动端主导航" })).toBeVisible();
-      await expect(page.getByRole("button", { name: "打开工程师面板" })).toBeVisible();
-      await expect(page.getByRole("button", { name: "打开工程师面板" })).toHaveCSS("display", "grid");
-    } else {
-      await expect(page.getByRole("navigation", { name: "移动端主导航" })).toBeHidden();
-      await expect(page.getByRole("navigation", { name: "主导航" })).toBeVisible();
+  const viewports = [
+    { width: 1440, height: 900 },
+    { width: 1024, height: 900 },
+    { width: 768, height: 900 },
+    // 1440×900 桌面在浏览器 200% 缩放下的等效 CSS 视口。
+    { width: 720, height: 450 },
+    { width: 390, height: 900 },
+  ];
+
+  for (const { width, height } of viewports) {
+    await page.setViewportSize({ width, height });
+    const mobile = width <= 700;
+    for (const item of pages) {
+      const nav = page.getByRole("navigation", { name: mobile ? "移动端主导航" : "主导航" });
+      if (!mobile) {
+        await expect(page.getByRole("navigation", { name: "移动端主导航" })).toBeHidden();
+      }
+      await expect(nav).toBeVisible();
+      await expect(nav.getByRole("link")).toHaveCount(7);
+      for (const link of pages) {
+        await expect(nav.getByRole("link", { name: link.label, exact: true })).toBeVisible();
+      }
+
+      // Clicking the visible primary/mobile navigation must reach each new page.
+      await nav.getByRole("link", { name: item.label, exact: true }).click();
+      await expect(page).toHaveURL(new URL(item.path, state.url).toString());
+      await expect(page.getByRole("heading", { level: 1, name: item.heading, exact: true })).toBeVisible();
+      await expect
+        .poll(async () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+        .toBe(true);
+
+      await expect(page.getByRole("button", { name: "打开 AI 工程师", exact: true })).toBeVisible();
+      const fab = page.getByRole("button", { name: "打开工程师面板", exact: true });
+      await expect(fab).toHaveCount(0);
     }
   }
+
+  // The global engineer panel opens from the topbar entry at every width; no floating FAB is used.
+  const opener = page.getByRole("button", { name: "打开 AI 工程师", exact: true });
+  await expect(opener).toBeVisible();
+  await opener.click();
+  const panel = page.getByRole("complementary", { name: "工程师面板" });
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "工程师面板" })).toBeVisible();
+  await expect(panel.getByText("内置算法继续工作")).toBeVisible();
+  await expect(panel.getByRole("textbox")).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "关闭工程师面板" })).toBeVisible();
+  await panel.getByRole("button", { name: "关闭工程师面板" }).click();
+  await expect(panel).toBeHidden();
 });
 
 test("本机开始真实 UDP 接收，SignalR 显示场次，停止后场次以未完成封存并落盘", async ({ page }) => {
-  await page.goto(state.url);
-  await expect(page.getByRole("heading", { level: 1, name: "驾驶台" })).toBeVisible();
+  await page.goto(`${state.url}/live`);
+  await expect(page.getByRole("heading", { level: 1, name: "实时工程师" })).toBeVisible();
   await page.getByRole("button", { name: "开始接收" }).click();
   await expect(page.getByRole("button", { name: "停止接收" })).toBeVisible();
-  await expect(page.getByRole("banner").getByLabel("数据连接状态：等待数据")).toBeVisible();
+  await expect(page.getByRole("banner").getByLabel("数据连接状态：监听等待")).toBeVisible();
 
   const labDll = resolve(root, "tools/PitWall.ProtocolLab/bin/Release/net10.0/PitWall.ProtocolLab.dll");
   const sent = spawnSync(
@@ -134,9 +436,9 @@ test("本机开始真实 UDP 接收，SignalR 显示场次，停止后场次以�
   expect(sent.status, sent.stderr).toBe(0);
 
   await expect(page.getByRole("heading", { name: "巴林国际赛道 · 正赛" })).toBeVisible({ timeout: 7_000 });
-  await expect(page.getByRole("banner").getByLabel("数据连接状态：正常接收")).toBeVisible();
-  await expect(page.getByText("圈数")).toBeVisible();
-  await expect(page.getByText("0 / 20")).toBeVisible();
+  await expect(page.getByRole("banner").getByLabel("数据连接状态：接收中")).toBeVisible();
+  await expect(page.getByText("当前圈 / 总圈数", { exact: true })).toBeVisible();
+  await expect(page.getByText("0 / 20", { exact: true })).toBeVisible();
   await expect(page.getByText(/测试源数据/)).toBeVisible();
 
   await page.getByRole("button", { name: "停止接收" }).click();
@@ -160,19 +462,29 @@ test("本机开始真实 UDP 接收，SignalR 显示场次，停止后场次以�
   expect(manifest.endedAt).not.toBeNull();
 });
 
-test("备战页生成调教、锁定前翼并在真实后端保存为不可变版本", async ({ page }) => {
-  await page.goto(`${state.url}/prepare?view=setup`);
+test("调教页显示 21 项滑条、逐行锁定前翼并在真实后端保存为不可变版本", async ({ page }) => {
+  await page.goto(`${state.url}/setup`);
+  await expect(page.getByRole("heading", { level: 1, name: "调教工作台" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "调教生成与版本" })).toBeVisible();
+  await expect(page.getByRole("slider")).toHaveCount(21);
+  await expect(page.getByRole("slider", { name: "载油量 当前值", exact: true })).toHaveAttribute("aria-valuetext", "未设置");
+  await expect(page.getByText("档位未核对 · 临时步进")).toBeVisible();
+  await expect(page.getByText(/F1 23 使用 26 条主赛道目录/)).toBeVisible();
   await page.getByRole("button", { name: "生成调教建议" }).click();
   await expect(page.getByRole("table", { name: "调教建议明细与依据" })).toBeVisible();
   await expect(page.getByText("辅助估算，不保证游戏内效果。")).toBeVisible();
 
-  await page.getByRole("checkbox", { name: "锁定一个调教项" }).check();
-  await page.getByLabel("锁定值").fill("1");
+  await setSetupCurrentValues(page, { "前翼气动设置": 1 });
   await expect(page.getByText(/这份预览已过期/)).toBeVisible();
   await expect(page.getByRole("button", { name: "保存为新版本" })).toBeDisabled();
+  await page.getByRole("button", { name: "锁定 前翼气动设置" }).click();
+  await page.getByRole("button", { name: "锁定 尾翼气动设置" }).click();
+  await expect(page.getByRole("button", { name: "解除锁定 前翼气动设置" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "解除锁定 尾翼气动设置" })).toBeVisible();
   await page.getByRole("button", { name: "生成调教建议" }).click();
-  await expect(page.getByText(/已锁定 · 未采用/)).toBeVisible();
+  const suggestionTable = page.getByRole("table", { name: "调教建议明细与依据" });
+  await expect(suggestionTable.getByRole("row", { name: /^前翼气动设置/ })).toContainText("已锁定 · 未采用 24");
+  await expect(suggestionTable.getByRole("row", { name: /^尾翼气动设置/ })).toContainText("已锁定 · 未采用");
   await page.getByRole("button", { name: "保存为新版本" }).click();
   await expect(page.getByRole("region", { name: "调教生成与版本" }).getByText(/已保存 .*版本 1/)).toBeVisible();
 
@@ -182,18 +494,22 @@ test("备战页生成调教、锁定前翼并在真实后端保存为不可变�
     versionNumber: number;
     disclaimer: string;
     setupId: string;
-    suggestions: Array<{ parameter: string; value: number; locked: boolean; wouldHaveBeen: number | null }>;
+    suggestions: Array<{ parameter: string; value: number | null; locked: boolean; wouldHaveBeen: number | null }>;
   };
   expect(setup.versionNumber).toBe(1);
   expect(setup.disclaimer).toBe("辅助估算，不保证游戏内效果。");
   expect(setup.setupId.length).toBeGreaterThan(0);
+  expect(setup.suggestions).toHaveLength(21);
+  expect(setup.suggestions.filter((item) => item.value === null)).toHaveLength(12);
   const frontWing = setup.suggestions.find((item) => item.parameter === "FrontWing");
   expect(frontWing).toMatchObject({ value: 1, locked: true });
   expect(frontWing?.wouldHaveBeen).not.toBeNull();
+  const rearWing = setup.suggestions.find((item) => item.parameter === "RearWing");
+  expect(rearWing).toMatchObject({ value: 25, locked: true });
 });
 
 test("我的驾驶对真实后端保存独立偏好，主机清空画像后偏好保留", async ({ page }) => {
-  await page.goto(`${state.url}/profile`);
+  await page.goto(`${state.url}/data?section=records&view=profile`);
   await expect(page.getByRole("heading", { level: 1, name: "我的驾驶" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /驾驶画像 · 总体样本不足/ })).toBeVisible();
   await expect(page.getByRole("article", { name: "激进 / 保守" })).toContainText("数据不支持");
@@ -214,8 +530,9 @@ test("我的驾驶对真实后端保存独立偏好，主机清空画像后偏�
   await expect(page.getByLabel("首要目标")).toHaveValue("Tyres");
 });
 
-test("备战页生成主备选策略并保存真实版本，缺少可靠倍率时明确提示", async ({ page }) => {
-  await page.goto(`${state.url}/prepare?view=strategy`);
+test("计划页生成主备选策略并保存真实版本，缺少可靠倍率时明确提示", async ({ page }) => {
+  await page.goto(`${state.url}/plan`);
+  await expect(page.getByRole("heading", { level: 1, name: "比赛计划" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "比赛策略与主/备选" })).toBeVisible();
   await page.getByRole("button", { name: "生成主/备选策略" }).click();
   await expect(page.getByRole("article", { name: "主方案" })).toBeVisible();
@@ -246,7 +563,7 @@ test("备战页生成主备选策略并保存真实版本，缺少可靠倍率�
 });
 
 test("历史页读取真实封存场次，未完成/测试标记和原始段可见且不伪造完赛", async ({ page }) => {
-  await page.goto(`${state.url}/history`);
+  await page.goto(`${state.url}/data?section=records&view=history`);
   await expect(page.getByRole("heading", { level: 1, name: "历史" })).toBeVisible();
   const row = page.getByRole("button", { name: /巴林国际赛道/ });
   await expect(row).toBeVisible();
@@ -281,7 +598,8 @@ test("历史页读取真实封存场次，未完成/测试标记和原始段可�
 
 test("主机保存 AI 配置只写不回显密钥，连接失败可读且工程师对话降级内置事实摘要", async ({ page }) => {
   const canary = "sk-e2e-canary-55129";
-  await page.goto(`${state.url}/settings?section=ai`);
+  await page.goto(`${state.url}/data?section=ai&view=model`);
+  await expect(page.getByRole("heading", { level: 1, name: "数据与设置" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "AI 模型" })).toBeVisible();
   await page.getByLabel(/服务类型/).selectOption("External");
   await expect(page.getByRole("note")).toContainText("最小事实包会发送给该服务");
@@ -346,15 +664,17 @@ test("保存策略后通过兼容 AI 端点生成试算提案，页面采用后�
   const address = server.address();
   if (!address || typeof address === "string") throw new Error("fake AI server did not bind");
   try {
-    await page.goto(`${state.url}/settings?section=ai`);
+    await page.goto(`${state.url}/data?section=ai&view=model`);
+    await expect(page.getByRole("heading", { level: 1, name: "数据与设置" })).toBeVisible();
     await page.getByLabel(/服务类型/).selectOption("Local");
     await page.getByLabel(/兼容接口基础地址/).fill(`http://127.0.0.1:${address.port}/v1`);
     await page.getByLabel(/模型名/).fill("e2e-local-model");
     await page.getByRole("button", { name: "保存 AI 配置" }).click();
     await expect(page.getByText("AI 配置已保存；密钥不回显。")).toBeVisible();
-  await expect(page.getByText(/当前状态 可用/)).toBeVisible();
+    await expect(page.getByText(/当前状态 可用/)).toBeVisible();
 
-  await page.goto(`${state.url}/prepare?view=strategy`);
+    await page.goto(`${state.url}/plan`);
+    await expect(page.getByRole("heading", { level: 1, name: "比赛计划" })).toBeVisible();
     await page.getByRole("button", { name: "生成主/备选策略" }).click();
     await expect(page.getByRole("article", { name: "主方案" })).toBeVisible();
     await page.getByRole("button", { name: "保存为新策略版本" }).click();
@@ -450,8 +770,9 @@ test("保存策略后通过兼容 AI 端点生成试算提案，页面采用后�
   }
 });
 
-test("备战页保存锁定赛道手动倍率并跨刷新保持，策略自动采用，清除后恢复无可靠数据", async ({ page }) => {
-  await page.goto(`${state.url}/prepare?view=strategy`);
+test("计划页保存锁定赛道手动倍率并跨刷新保持，策略自动采用，清除后恢复无可靠数据", async ({ page }) => {
+  await page.goto(`${state.url}/plan`);
+  await expect(page.getByRole("heading", { level: 1, name: "比赛计划" })).toBeVisible();
   const ratePanel = page.getByRole("region", { name: "赛道损耗倍率" });
   await expect(ratePanel.getByText("当前生效：暂无可靠数据")).toBeVisible();
   await ratePanel.getByLabel("赛道手动倍率中心值（秒/圈）").fill("0.08");
@@ -499,8 +820,9 @@ test("备战页保存锁定赛道手动倍率并跨刷新保持，策略自动�
 
 test("主机记录页展示真实对话轮次/试算/采用决策与提案列表，远端只读且无管理入口", async ({ page, browser }) => {
   await page.goto(state.url);
-  await expect(page.getByRole("link", { name: "记录" })).toBeVisible();
-  await page.goto(`${state.url}/records`);
+  await expect(page.getByRole("link", { name: "记录", exact: true })).toBeVisible();
+  await page.goto(`${state.url}/data?section=records&view=ai-records`);
+  await expect(page).toHaveURL(`${state.url}/data?section=records&view=ai-records`);
   await expect(page.getByRole("heading", { level: 1, name: "对话与提案记录" })).toBeVisible();
   const list = page.getByRole("region", { name: "对话记录列表" });
   await expect(list.getByRole("button", { name: /当前连接怎么样？/ })).toBeVisible();
@@ -528,12 +850,12 @@ test("主机记录页展示真实对话轮次/试算/采用决策与提案列表
   const remoteContext = await browser.newContext({ locale: "zh-CN" });
   const remotePage = await remoteContext.newPage();
   try {
-    await remotePage.goto(`${state.lanUrl}/records`);
+    await remotePage.goto(`${state.lanUrl}/data?section=records&view=ai-records`);
     await expect(remotePage.getByRole("heading", { level: 1, name: "对话与提案记录" })).toBeVisible();
     await expect(remotePage.getByText(/对话与提案记录仅主机可查看；当前设备只读/)).toBeVisible();
     await expect(remotePage.getByRole("button", { name: "刷新记录" })).toHaveCount(0);
     await expect(remotePage.getByRole("region", { name: "对话详情" })).toHaveCount(0);
-    await expect(remotePage.getByRole("link", { name: "记录" })).toHaveCount(0);
+    await expect(remotePage.getByRole("link", { name: "记录", exact: true })).toHaveCount(0);
   } finally {
     await remoteContext.close();
   }
@@ -550,7 +872,8 @@ test("车库策略库保护当前版本，复制为新链 v1 并保留父引用�
     findJsonFiles(state.dataRoot).filter((path) => path.includes("比赛策略"));
   const beforeWorkbench = new Set(strategyFiles());
 
-  await page.goto(`${state.url}/prepare?view=strategy`);
+  await page.goto(`${state.url}/plan`);
+  await expect(page.getByRole("heading", { level: 1, name: "比赛计划" })).toBeVisible();
   await page.getByRole("button", { name: "生成主/备选策略" }).click();
   await expect(page.getByRole("article", { name: "主方案" })).toBeVisible();
   await page.getByRole("button", { name: "保存为新策略版本" }).click();
@@ -570,7 +893,8 @@ test("车库策略库保护当前版本，复制为新链 v1 并保留父引用�
   expect(versionOne.strategyId).toBe(versionTwo.strategyId);
   expect(versionTwo.versionNumber).toBe(2);
   expect(versionTwo.parentVersionId).toBe(versionOne.id);
-  await page.goto(`${state.url}/garage`);
+  await page.goto(`${state.url}/data?section=records&view=garage`);
+  await expect(page.getByRole("heading", { level: 1, name: "车库" })).toBeVisible();
   const library = page.getByRole("region", { name: "策略库" });
   const table = library.getByRole("table", { name: "策略版本历史（旧版本不可修改）" });
   await expect(table).toBeVisible();
@@ -647,7 +971,8 @@ test("车库调教库保护当前版本，复制为新链 v1 并保留父引用�
     findJsonFiles(state.dataRoot).filter((path) => path.includes("调教方案"));
   const beforeWorkbench = new Set(setupFiles());
 
-  await page.goto(`${state.url}/prepare?view=setup`);
+  await page.goto(`${state.url}/setup`);
+  await expect(page.getByRole("heading", { level: 1, name: "调教工作台" })).toBeVisible();
   await page.getByRole("button", { name: "生成调教建议" }).click();
   await expect(page.getByRole("table", { name: "调教建议明细与依据" })).toBeVisible();
   await page.getByRole("button", { name: "保存为新版本" }).click();
@@ -668,7 +993,8 @@ test("车库调教库保护当前版本，复制为新链 v1 并保留父引用�
   expect(versionTwo.versionNumber).toBe(2);
   expect(versionTwo.parentVersionId).toBe(versionOne.id);
 
-  await page.goto(`${state.url}/garage`);
+  await page.goto(`${state.url}/data?section=records&view=garage`);
+  await expect(page.getByRole("heading", { level: 1, name: "车库" })).toBeVisible();
   const library = page.getByRole("region", { name: "调教库" });
   const table = library.getByRole("table", { name: "调教版本历史（旧版本不可修改）" });
   await expect(table).toBeVisible();
@@ -734,7 +1060,7 @@ test("车库调教库保护当前版本，复制为新链 v1 并保留父引用�
   });
 });
 
-test("备战就绪检查逐项列出缺口，真实连接并保存调教/策略后就绪，修改策略输入使就绪失效", async ({ page }) => {
+test("计划就绪检查逐项列出缺口，真实连接并保存调教/策略后就绪，修改策略输入使就绪失效", async ({ page }) => {
   const labDll = resolve(root, "tools/PitWall.ProtocolLab/bin/Release/net10.0/PitWall.ProtocolLab.dll");
   const dotnet = process.env.DOTNET ?? "dotnet";
   let pumping = true;
@@ -748,9 +1074,9 @@ test("备战就绪检查逐项列出缺口，真实连接并保存调教/策略�
     }
   })();
   try {
-    // This readiness flow stays on /prepare while race frames arrive, so it explicitly disables
+    // This readiness flow stays on /plan while race frames arrive, so it explicitly disables
     // the in-page auto-switch preference first. The dedicated race-lifecycle E2E covers both modes.
-    await page.goto(`${state.url}/settings?section=connection`);
+    await page.goto(`${state.url}/data?section=connection`);
     const readinessAutoSwitch = page.getByRole("checkbox", { name: /自动进入实时视图/ });
     await expect(readinessAutoSwitch).toBeVisible();
     if (await readinessAutoSwitch.isChecked()) {
@@ -758,36 +1084,72 @@ test("备战就绪检查逐项列出缺口，真实连接并保存调教/策略�
       await page.getByRole("button", { name: "保存设置" }).click();
       await expect(page.getByText("设置已保存到主机数据目录。")).toBeVisible();
     }
-    await page.goto(state.url);
+    await page.goto(`${state.url}/live`);
+    await expect(page.getByRole("heading", { level: 1, name: "实时工程师" })).toBeVisible();
     await page.getByRole("button", { name: "开始接收" }).click();
-    await expect(page.getByRole("banner").getByLabel("数据连接状态：正常接收")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("banner").getByLabel("数据连接状态：接收中")).toBeVisible({ timeout: 10_000 });
 
-    await page.goto(`${state.url}/prepare`);
-    const readiness = page.getByRole("region", { name: "备战就绪检查" });
+    // The readiness panel reads both workbenches from the preparation store. In the seven-page
+    // shell /setup owns the setup workbench, so mount it once (without saving) before inspecting
+    // the initially incomplete readiness state on /plan.
+    await page.goto(`${state.url}/setup`);
+    await expect(page.getByRole("heading", { level: 1, name: "调教工作台" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "调教生成与版本" })).toBeVisible();
+
+    await page.goto(`${state.url}/plan?view=readiness`);
+    await expect(page.getByRole("heading", { level: 1, name: "比赛计划" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "就绪检查" })).toBeVisible();
+    const planTabs = page.getByRole("navigation", { name: "计划分区" });
+    await expect(planTabs.getByRole("button", { name: "就绪检查" })).toHaveAttribute("aria-current", "page");
+    await expect(planTabs.getByRole("button", { name: "比赛策略" })).not.toHaveAttribute("aria-current", "page");
+    await expect(page.getByLabel("备战页面")).toHaveCount(0);
+    const readiness = page.getByRole("region", { name: "就绪检查" });
     await expect(readiness).toBeVisible();
     await expect(readiness.getByText(/尚未就绪 · \d+ 项待补齐/)).toBeVisible();
     await expect(readiness.getByText("当前调教尚未保存为版本；请先生成并保存。")).toBeVisible();
     await expect(readiness.getByText("当前策略尚未保存为版本；请先生成并保存。")).toBeVisible();
-    await expect(readiness.getByRole("link", { name: "前往调教" })).toHaveAttribute("href", "/prepare?view=setup#setup-workbench");
-    await expect(readiness.getByRole("link", { name: "前往策略" })).toHaveAttribute("href", "/prepare?view=strategy#strategy-workbench");
-    await expect(readiness.getByRole("link", { name: "前往驾驶台" })).toHaveAttribute("href", "/");
+    await expect(readiness.getByRole("link", { name: "前往调教" })).toHaveAttribute("href", "/setup");
+    await expect(readiness.getByRole("link", { name: "前往策略" })).toHaveAttribute("href", "/plan?view=strategy");
+    await expect(readiness.getByRole("link", { name: "前往实时" })).toHaveAttribute("href", "/live");
+    await expect(readiness.getByRole("link", { name: "配置 AI" })).toHaveAttribute(
+      "href",
+      "/data?section=ai&view=model",
+    );
+    await expect(readiness.getByRole("link", { name: "查看语音设置" })).toHaveAttribute(
+      "href",
+      "/data?section=ai&view=voice",
+    );
+    await expect(readiness.getByRole("link", { name: "打开连接设置" })).toHaveAttribute(
+      "href",
+      "/data?section=connection",
+    );
     await expect(readiness.getByRole("button", { name: /开始比赛|发送到游戏/ })).toHaveCount(0);
 
-    await page.getByLabel("备战页面").selectOption("setup");
+    // From readiness, the jump link opens the separate /setup page.
+    await readiness.getByRole("link", { name: "前往调教" }).click();
+    await expect(page).toHaveURL(`${state.url}/setup`);
+    await expect(page.getByRole("heading", { level: 1, name: "调教工作台" })).toBeVisible();
     await page.getByRole("button", { name: "生成调教建议" }).click();
     await expect(page.getByRole("table", { name: "调教建议明细与依据" })).toBeVisible();
     await page.getByRole("button", { name: "保存为新版本" }).click();
     await expect(page.getByRole("region", { name: "调教生成与版本" }).getByText(/已保存 .*版本 1/)).toBeVisible();
-    await page.getByLabel("备战页面").selectOption("readiness");
+    // Returning to readiness requires re-entering /plan?view=readiness.
+    await page.goto(`${state.url}/plan?view=readiness`);
+    await expect(page).toHaveURL(`${state.url}/plan?view=readiness`);
     await expect(readiness.getByText("尚未就绪 · 1 项待补齐")).toBeVisible();
     await expect(readiness.getByText("调教已保存 · 版本 1（巴林国际赛道 · 干地）。")).toBeVisible();
 
-    await page.getByLabel("备战页面").selectOption("strategy");
+    // Switch to the strategy section with the plan tabs (no legacy select anymore).
+    await planTabs.getByRole("button", { name: "比赛策略" }).click();
+    await expect(page).toHaveURL(`${state.url}/plan?view=strategy`);
+    await expect(planTabs.getByRole("button", { name: "比赛策略" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("region", { name: "比赛策略与主/备选" })).toBeVisible();
     await page.getByRole("button", { name: "生成主/备选策略" }).click();
     await expect(page.getByRole("article", { name: "主方案" })).toBeVisible();
     await page.getByRole("button", { name: "保存为新策略版本" }).click();
     await expect(page.getByRole("region", { name: "比赛策略与主/备选" }).getByText(/已保存 .*版本 1/)).toBeVisible();
-    await page.getByLabel("备战页面").selectOption("readiness");
+    await planTabs.getByRole("button", { name: "就绪检查" }).click();
+    await expect(page).toHaveURL(`${state.url}/plan?view=readiness`);
     await expect(readiness.getByText("保存就绪 · 等待游戏进入冲刺赛或正赛")).toBeVisible({ timeout: 10_000 });
     await expect(readiness.getByText("保存就绪", { exact: true })).toBeVisible();
     await expect(readiness.getByRole("button", { name: "保存就绪方案" })).toBeEnabled();
@@ -824,19 +1186,23 @@ test("备战就绪检查逐项列出缺口，真实连接并保存调教/策略�
     expect(planV1.checks[0]).toContain("游戏数据已连接");
     expect(planV1.nonBlocking).toHaveLength(3);
 
-    await page.getByLabel("备战页面").selectOption("strategy");
+    await planTabs.getByRole("button", { name: "比赛策略" }).click();
+    await expect(page).toHaveURL(`${state.url}/plan?view=strategy`);
     await page.getByLabel("风险偏好").selectOption("Aggressive");
-    await page.getByLabel("备战页面").selectOption("readiness");
+    await planTabs.getByRole("button", { name: "就绪检查" }).click();
+    await expect(page).toHaveURL(`${state.url}/plan?view=readiness`);
     await expect(readiness.getByRole("alert")).toContainText(/就绪已失效：.*当前策略已保存且未过期/);
     await expect(readiness.getByText("尚未就绪 · 1 项待补齐")).toBeVisible();
     await expect(readiness.getByText("已保存版本 1，但当前输入已变化；需重新生成并保存。")).toBeVisible();
 
-    await page.getByLabel("备战页面").selectOption("strategy");
+    await planTabs.getByRole("button", { name: "比赛策略" }).click();
+    await expect(page).toHaveURL(`${state.url}/plan?view=strategy`);
     await page.getByRole("button", { name: "生成主/备选策略" }).click();
     await expect(page.getByRole("article", { name: "主方案" })).toBeVisible();
     await page.getByRole("button", { name: "保存为新策略版本" }).click();
     await expect(page.getByRole("region", { name: "比赛策略与主/备选" }).getByText(/已保存 .*版本 2/)).toBeVisible();
-    await page.getByLabel("备战页面").selectOption("readiness");
+    await planTabs.getByRole("button", { name: "就绪检查" }).click();
+    await expect(page).toHaveURL(`${state.url}/plan?view=readiness`);
     await expect(readiness.getByText("保存就绪 · 等待游戏进入冲刺赛或正赛")).toBeVisible({ timeout: 10_000 });
     await expect(readiness.getByRole("alert")).toHaveCount(0);
     await readiness.getByRole("button", { name: "保存就绪方案" }).click();
@@ -856,12 +1222,13 @@ test("备战就绪检查逐项列出缺口，真实连接并保存调教/策略�
 
     // The repeated session-only frames did not contain a supported alert condition;
     // the offline reminder panel must stay empty instead of fabricating alerts.
-    await page.goto(state.url);
+    await page.goto(`${state.url}/live`);
+    await expect(page.getByRole("heading", { level: 1, name: "实时工程师" })).toBeVisible();
     const reminders = page.getByRole("region", { name: "离线提醒" });
     await expect(reminders.getByRole("heading", { name: "离线提醒（0）" })).toBeVisible();
     await expect(reminders.getByText(/当前没有活跃提醒。提醒只在收到有效游戏数据/)).toBeVisible();
 
-    // The dashboard live-plan card consumes the real race-plan API: the ready-plan revisions
+    // The live page's race-plan card consumes the real race-plan API: the ready-plan revisions
     // saved above plus the still-running UDP session frames yield an automatic Waiting version.
     const planPanel = page.getByRole("region", { name: "比赛实时计划" });
     await expect(planPanel).toBeVisible();
@@ -917,7 +1284,8 @@ test("主机在历史页确认删除未完成场次，磁盘目录移除、其�
   const remoteContext = await browser.newContext({ locale: "zh-CN" });
   const remotePage = await remoteContext.newPage();
   try {
-    await remotePage.goto(`${state.lanUrl}/history`);
+    await remotePage.goto(`${state.lanUrl}/data?section=records&view=history`);
+    await expect(remotePage.getByRole("heading", { level: 1, name: "历史" })).toBeVisible();
     const remoteList = remotePage.getByRole("region", { name: "场次列表" });
     await remoteList.getByRole("button", { name: new RegExp(stopped!.manifest.trackName) })
       .filter({ hasText: "手动停止 · 未完成" })
@@ -931,7 +1299,8 @@ test("主机在历史页确认删除未完成场次，磁盘目录移除、其�
     await remoteContext.close();
   }
 
-  await page.goto(`${state.url}/history`);
+  await page.goto(`${state.url}/data?section=records&view=history`);
+  await expect(page.getByRole("heading", { level: 1, name: "历史" })).toBeVisible();
   const list = page.getByRole("region", { name: "场次列表" });
   await list.getByRole("button", { name: new RegExp(stopped!.manifest.trackName) })
     .filter({ hasText: "手动停止 · 未完成" })
@@ -1000,7 +1369,8 @@ test("比赛开始按设置仅页内进入实时视图、关闭设置只提示�
   };
 
   // Clean slate: seal any session left active by earlier tests.
-  await page.goto(state.url);
+  await page.goto(`${state.url}/live`);
+  await expect(page.getByRole("heading", { level: 1, name: "实时工程师" })).toBeVisible();
   const stopButton = page.getByRole("button", { name: "停止接收" });
   const startButton = page.getByRole("button", { name: "开始接收" });
   await expect
@@ -1014,8 +1384,8 @@ test("比赛开始按设置仅页内进入实时视图、关闭设置只提示�
     await expect(startButton).toBeVisible({ timeout: 10_000 });
   }
 
-  // Scenario A: auto-switch enabled (default) → race start navigates in-page to the dashboard.
-  await page.goto(`${state.url}/settings?section=connection`);
+  // Scenario A: auto-switch enabled (default) → race start navigates in-page to the live page.
+  await page.goto(`${state.url}/data?section=connection`);
   const autoSwitchOn = page.getByRole("checkbox", { name: /自动进入实时视图/ });
   await expect(autoSwitchOn).toBeVisible();
   if (!(await autoSwitchOn.isChecked())) {
@@ -1023,14 +1393,14 @@ test("比赛开始按设置仅页内进入实时视图、关闭设置只提示�
     await page.getByRole("button", { name: "保存设置" }).click();
     await expect(page.getByText("设置已保存到主机数据目录。")).toBeVisible();
   }
-  await page.goto(state.url);
+  await page.goto(`${state.url}/live`);
   await page.getByRole("button", { name: "开始接收" }).click();
-  await expect(page.getByRole("banner").getByLabel("数据连接状态：等待数据")).toBeVisible();
-  await page.goto(`${state.url}/prepare`);
-  await expect(page.getByRole("heading", { level: 1, name: "备战" })).toBeVisible();
+  await expect(page.getByRole("banner").getByLabel("数据连接状态：监听等待")).toBeVisible();
+  await page.goto(`${state.url}/plan?view=readiness`);
+  await expect(page.getByRole("heading", { level: 1, name: "比赛计划" })).toBeVisible();
   await send("--mode", "session", "--uid", "992001");
-  await expect(page.getByRole("heading", { level: 1, name: "驾驶台" })).toBeVisible({ timeout: 10_000 });
-  expect(page.url()).toBe(`${state.url}/`);
+  await expect(page.getByRole("heading", { level: 1, name: "实时工程师" })).toBeVisible({ timeout: 10_000 });
+  expect(page.url()).toBe(`${state.url}/live`);
   const autoNotice = page.getByLabel("自动切换提示");
   await expect(autoNotice).toContainText("比赛开始，已自动切换到实时视图");
   await expect(autoNotice).toContainText("仅页内导航");
@@ -1042,26 +1412,27 @@ test("比赛开始按设置仅页内进入实时视图、关闭设置只提示�
   await page.getByRole("button", { name: "停止接收" }).click();
   await page.getByRole("alertdialog", { name: "确认停止接收" }).getByRole("button", { name: "确认停止并封存场次" }).click();
   await expect(page.getByRole("button", { name: "开始接收" })).toBeVisible();
-  await page.goto(`${state.url}/settings?section=connection`);
+  await page.goto(`${state.url}/data?section=connection`);
   const autoSwitchOff = page.getByRole("checkbox", { name: /自动进入实时视图/ });
   await autoSwitchOff.uncheck();
   await page.getByRole("button", { name: "保存设置" }).click();
   await expect(page.getByText("设置已保存到主机数据目录。")).toBeVisible();
 
   // Scenario B: auto-switch disabled → page stays put and only an in-page prompt appears.
-  await page.goto(state.url);
+  await page.goto(`${state.url}/live`);
   await page.getByRole("button", { name: "开始接收" }).click();
-  await page.goto(`${state.url}/prepare`);
-  await expect(page.getByRole("heading", { level: 1, name: "备战" })).toBeVisible();
+  await page.goto(`${state.url}/plan?view=readiness`);
+  await expect(page.getByRole("heading", { level: 1, name: "比赛计划" })).toBeVisible();
   await send("--mode", "session", "--uid", "993001");
   const startPrompt = page.getByLabel("比赛开始提示");
   await expect(startPrompt).toBeVisible({ timeout: 10_000 });
   await expect(startPrompt).toContainText("比赛已开始（正赛）");
   await expect(startPrompt).toContainText("自动切换实时视图已关闭，当前停留在原页面");
-  await expect(page.getByRole("heading", { level: 1, name: "备战" })).toBeVisible();
-  expect(page.url()).toBe(`${state.url}/prepare`);
+  await expect(page.getByRole("heading", { level: 1, name: "比赛计划" })).toBeVisible();
+  expect(page.url()).toBe(`${state.url}/plan?view=readiness`);
   await startPrompt.getByRole("link", { name: "进入实时视图" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "驾驶台" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "实时工程师" })).toBeVisible();
+  expect(page.url()).toBe(`${state.url}/live`);
   await expect(page.getByLabel("比赛开始提示")).toHaveCount(0);
 
   // Scenario C: the game's real SEND event ends the race → non-blocking review banner, no navigation.
@@ -1070,44 +1441,32 @@ test("比赛开始按设置仅页内进入实时视图、关闭设置只提示�
   await expect(endBanner).toBeVisible({ timeout: 10_000 });
   await expect(endBanner).toContainText("比赛结束 · 查看复盘");
   await expect(endBanner).toContainText("实时画面保留，不会强制跳转");
-  await expect(endBanner.getByRole("link", { name: "查看复盘" })).toHaveAttribute("href", "/history");
-  await expect(page.getByRole("heading", { level: 1, name: "驾驶台" })).toBeVisible();
-  expect(page.url()).toBe(`${state.url}/`);
+  await expect(endBanner.getByRole("link", { name: "查看复盘" })).toHaveAttribute(
+    "href",
+    "/data?section=records&view=history",
+  );
+  await expect(page.getByRole("heading", { level: 1, name: "实时工程师" })).toBeVisible();
+  expect(page.url()).toBe(`${state.url}/live`);
   await endBanner.getByRole("button", { name: "关闭提示" }).click();
   await expect(page.getByLabel("比赛结束提示")).toHaveCount(0);
 
   // Restore the original auto-switch preference for the environment.
-  await page.goto(`${state.url}/settings?section=connection`);
+  await page.goto(`${state.url}/data?section=connection`);
   await page.getByRole("checkbox", { name: /自动进入实时视图/ }).check();
   await page.getByRole("button", { name: "保存设置" }).click();
   await expect(page.getByText("设置已保存到主机数据目录。")).toBeVisible();
 });
 
 test("调教可带入当前值、目标与症状生成分析，保存后可记录并删除实际测试", async ({ page }) => {
-  await page.goto(`${state.url}/prepare?view=setup`);
+  await page.goto(`${state.url}/setup`);
+  await expect(page.getByRole("heading", { level: 1, name: "调教工作台" })).toBeVisible();
   const setup = page.getByRole("region", { name: "调教生成与版本" });
   await expect(setup).toBeVisible();
   await setup.getByLabel("赛道").selectOption({ label: "未收录测试赛道" });
   await setup.getByLabel("调教目标").selectOption({ label: "保胎" });
   await setup.getByRole("checkbox", { name: "低速推头", exact: true }).check();
   await setup.getByRole("checkbox", { name: "轮胎过热", exact: true }).check();
-  await setup.getByLabel("提供当前调教值（11 项完整填写后才会比较变化）").check();
-  const currentValues: Array<[string, string]> = [
-    ["前翼", "25"],
-    ["后翼", "25"],
-    ["油门差速", "55"],
-    ["收油差速", "55"],
-    ["前防倾杆", "6"],
-    ["后防倾杆", "6"],
-    ["前离地高度", "6"],
-    ["后离地高度", "6"],
-    ["刹车偏置", "56"],
-    ["前轮胎压", "22.8"],
-    ["后轮胎压", "22.8"],
-  ];
-  for (const [label, value] of currentValues) {
-    await setup.getByLabel(label, { exact: true }).fill(value);
-  }
+  await setSetupCurrentValues(page);
 
   await setup.getByRole("button", { name: "生成调教建议" }).click();
   const analysis = await setup.getByRole("region", { name: "模型评估与症状诊断" });
@@ -1116,6 +1475,8 @@ test("调教可带入当前值、目标与症状生成分析，保存后可记�
   await expect(analysis.getByRole("heading", { level: 5, name: "低速推头" })).toBeVisible();
   await expect(analysis.getByRole("heading", { level: 5, name: "轮胎过热" })).toBeVisible();
   await expect(analysis.getByText(/不是圈速或游戏物理预测/)).toBeVisible();
+  await expect(setup.getByRole("table", { name: "调教建议明细与依据" }).getByRole("row", { name: /^右前胎压/ })).toContainText("未覆盖");
+  await expect(setup.getByRole("table", { name: "调教建议明细与依据" }).getByRole("row", { name: /^右前胎压/ })).toBeVisible();
 
   await setup.getByRole("button", { name: "保存为新版本" }).click();
   await expect(setup.getByText(/已保存 .*版本 1/)).toBeVisible();

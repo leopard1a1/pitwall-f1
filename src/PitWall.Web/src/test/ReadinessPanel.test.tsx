@@ -75,7 +75,7 @@ function renderPanel(isHost = true) {
   return { ...view, user, queryClient };
 }
 
-describe("备战就绪检查", () => {
+describe("就绪检查", () => {
   it("所有阻断项满足时显示保存就绪与等待比赛，AI/语音仅提示且没有开始比赛按钮", async () => {
     const api = connectedApi(true);
     usePreparationStore.setState({ setup: setupState(), strategy: strategyState() });
@@ -83,16 +83,22 @@ describe("备战就绪检查", () => {
 
     expect(await screen.findByText("保存就绪 · 等待游戏进入冲刺赛或正赛")).toBeVisible();
     expect(screen.getByText("保存就绪")).toBeVisible();
-    const panel = screen.getByRole("region", { name: "备战就绪检查" });
+    const panel = screen.getByRole("region", { name: "就绪检查" });
     expect(within(panel).getByText(/已连接并收到有效游戏数据/)).toBeVisible();
     expect(within(panel).getByText("调教已保存 · 版本 1（巴林国际赛道 · 干地）。")).toBeVisible();
     expect(within(panel).getByText("策略已保存 · 版本 1（巴林国际赛道 · 正赛 · 25%）。")).toBeVisible();
     expect(await within(panel).findByText(/未配置工程师 AI；内置算法继续工作；AI 不阻断就绪。/)).toBeVisible();
     expect(within(panel).getByText(/语音能力尚未实现；不影响本地调教、策略与就绪（非必需）。/)).toBeVisible();
     expect(await within(panel).findByText(/已开启：冲刺赛或正赛开始时仅页内跳转实时视图/)).toBeVisible();
-    expect(within(panel).getByRole("link", { name: "前往调教" })).toHaveAttribute("href", "/prepare?view=setup#setup-workbench");
-    expect(within(panel).getByRole("link", { name: "前往策略" })).toHaveAttribute("href", "/prepare?view=strategy#strategy-workbench");
-    expect(within(panel).getByRole("link", { name: "配置 AI" })).toHaveAttribute("href", "/settings?section=ai");
+    expect(within(panel).getByRole("link", { name: "前往实时" })).toHaveAttribute("href", "/live");
+    expect(within(panel).getByRole("link", { name: "前往确认" })).toHaveAttribute("href", "/setup");
+    expect(within(panel).getByRole("link", { name: "统一条件" })).toHaveAttribute("href", "/plan?view=strategy");
+    expect(within(panel).getByRole("link", { name: "检查性能引用" })).toHaveAttribute("href", "/plan?view=strategy");
+    expect(within(panel).getByRole("link", { name: "前往调教" })).toHaveAttribute("href", "/setup");
+    expect(within(panel).getByRole("link", { name: "前往策略" })).toHaveAttribute("href", "/plan?view=strategy");
+    expect(within(panel).getByRole("link", { name: "配置 AI" })).toHaveAttribute("href", "/data?section=ai&view=model");
+    expect(within(panel).getByRole("link", { name: "查看语音设置" })).toHaveAttribute("href", "/data?section=ai&view=voice");
+    expect(within(panel).getByRole("link", { name: "打开连接设置" })).toHaveAttribute("href", "/data?section=connection");
     expect(within(panel).getAllByRole("button").map((button) => button.textContent)).toEqual(["保存就绪方案"]);
     expect(within(panel).queryByRole("button", { name: /开始比赛|发送到游戏/ })).not.toBeInTheDocument();
     await user.click(within(panel).getByRole("button", { name: "保存就绪方案" }));
@@ -151,17 +157,19 @@ describe("备战就绪检查", () => {
     renderPanel(true);
 
     expect(await screen.findByText("尚未就绪 · 4 项待补齐")).toBeVisible();
-    const panel = screen.getByRole("region", { name: "备战就绪检查" });
+    const panel = screen.getByRole("region", { name: "就绪检查" });
     expect(await within(panel).findByText("尚未开始接收游戏数据。")).toBeVisible();
     expect(within(panel).getByText(/策略同性能未确认；请明确选择开启（系统不会代选）。/)).toBeVisible();
     expect(
-      within(panel).getByText("调教：银石 · 干地；策略：巴林国际赛道 · 干地。请统一条件后重新生成并保存。"),
+      within(panel).getByText(
+        "当前共享赛道：巴林国际赛道；调教：银石 · 干地；策略：巴林国际赛道 · 干地。请统一条件后重新生成并保存。",
+      ),
     ).toBeVisible();
     expect(within(panel).getByText("当前策略尚未保存为版本；请先生成并保存。")).toBeVisible();
-    expect(within(panel).getByRole("link", { name: "前往驾驶台" })).toHaveAttribute("href", "/");
-    expect(within(panel).getByRole("link", { name: "前往确认" })).toHaveAttribute("href", "/prepare?view=strategy#strategy-workbench");
-    expect(within(panel).getByRole("link", { name: "统一条件" })).toHaveAttribute("href", "/prepare?view=setup#setup-workbench");
-    expect(within(panel).getByRole("link", { name: "前往策略" })).toHaveAttribute("href", "/prepare?view=strategy#strategy-workbench");
+    expect(within(panel).getByRole("link", { name: "前往实时" })).toHaveAttribute("href", "/live");
+    expect(within(panel).getByRole("link", { name: "前往确认" })).toHaveAttribute("href", "/plan?view=strategy");
+    expect(within(panel).getByRole("link", { name: "统一条件" })).toHaveAttribute("href", "/setup");
+    expect(within(panel).getByRole("link", { name: "前往策略" })).toHaveAttribute("href", "/plan?view=strategy");
     expect(screen.queryByText("保存就绪 · 等待游戏进入冲刺赛或正赛")).not.toBeInTheDocument();
     // A first failure without a prior ready state must not claim readiness was invalidated.
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -180,7 +188,7 @@ describe("备战就绪检查", () => {
     renderPanel(false);
 
     expect(await screen.findByText("尚未就绪 · 1 项待补齐")).toBeVisible();
-    const panel = screen.getByRole("region", { name: "备战就绪检查" });
+    const panel = screen.getByRole("region", { name: "就绪检查" });
     expect(within(panel).getByText(/调教：同性能关闭但缺少车辆性能快照（需在车库保存并选中）；策略：同性能开启/)).toBeVisible();
     expect(within(panel).getByText(/仅主机可读取自动切换设置；当前设备只读（非必需）。/)).toBeVisible();
     expect(within(panel).queryByRole("link", { name: "配置 AI" })).not.toBeInTheDocument();
@@ -191,48 +199,56 @@ describe("备战就绪检查", () => {
   it("真实工作台保存调教与策略后就绪，修改输入立即失效，重新保存后恢复", async () => {
     const api = connectedApi(true);
     const { user } = renderApp("/prepare");
+    const tabs = () => screen.getByRole("navigation", { name: "计划分区" });
+    const readinessTab = () => within(tabs()).getByRole("button", { name: "就绪检查" });
+    const strategyTab = () => within(tabs()).getByRole("button", { name: "比赛策略" });
 
-    const panel = await screen.findByRole("region", { name: "备战就绪检查" });
+    const panel = await screen.findByRole("region", { name: "就绪检查" });
     expect(await within(panel).findByText(/尚未就绪 · \d+ 项待补齐/)).toBeVisible();
-    expect(within(panel).getByText("当前调教尚未保存为版本；请先生成并保存。")).toBeVisible();
-    expect(within(panel).getByText("当前策略尚未保存为版本；请先生成并保存。")).toBeVisible();
+    // 初始停留在计划页时只挂载策略工作台，调教输入尚未从独立调教页载入。
+    expect(within(panel).getByText("调教工作台输入尚未加载。")).toBeVisible();
+    expect(await within(panel).findByText("当前策略尚未保存为版本；请先生成并保存。")).toBeVisible();
 
-    await user.selectOptions(screen.getByLabelText("备战页面"), "setup");
+    await user.click(screen.getByRole("link", { name: "调教" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "调教工作台" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "生成调教建议" }));
     await screen.findByRole("table", { name: "调教建议明细与依据" });
     await user.click(screen.getByRole("button", { name: "保存为新版本" }));
     await within(screen.getByRole("region", { name: "调教生成与版本" })).findByText(/已保存 .*版本 1/);
-    await user.selectOptions(screen.getByLabelText("备战页面"), "readiness");
-    const afterSetup = await screen.findByRole("region", { name: "备战就绪检查" });
+    await user.click(screen.getByRole("link", { name: "计划" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "比赛计划" })).toBeVisible();
+    await user.click(readinessTab());
+    const afterSetup = await screen.findByRole("region", { name: "就绪检查" });
     expect(await within(afterSetup).findByText("尚未就绪 · 1 项待补齐")).toBeVisible();
     expect(within(afterSetup).getByText("调教已保存 · 版本 1（巴林国际赛道 · 干地）。")).toBeVisible();
 
-    await user.selectOptions(screen.getByLabelText("备战页面"), "strategy");
+    await user.click(strategyTab());
     await user.click(screen.getByRole("button", { name: "生成主/备选策略" }));
     await screen.findByRole("article", { name: "主方案" });
     await user.click(screen.getByRole("button", { name: "保存为新策略版本" }));
     await within(screen.getByRole("region", { name: "比赛策略与主/备选" })).findByText(/已保存 .*版本 1/);
-    await user.selectOptions(screen.getByLabelText("备战页面"), "readiness");
-    expect(await screen.findByText("保存就绪 · 等待游戏进入冲刺赛或正赛")).toBeVisible();
+    await user.click(readinessTab());
+    expect(await within(screen.getByRole("region", { name: "就绪检查" })).findByText("保存就绪 · 等待游戏进入冲刺赛或正赛")).toBeVisible();
 
-    await user.selectOptions(screen.getByLabelText("备战页面"), "strategy");
+    await user.click(strategyTab());
     await user.selectOptions(screen.getByLabelText("风险偏好"), "Aggressive");
-    await user.selectOptions(screen.getByLabelText("备战页面"), "readiness");
+    await user.click(readinessTab());
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "就绪已失效：当前策略已保存且未过期。请补齐后重新确认。",
     );
-    const invalidated = await screen.findByRole("region", { name: "备战就绪检查" });
+    const invalidated = await screen.findByRole("region", { name: "就绪检查" });
     expect(await within(invalidated).findByText("尚未就绪 · 1 项待补齐")).toBeVisible();
     expect(within(invalidated).getByText("已保存版本 1，但当前输入已变化；需重新生成并保存。")).toBeVisible();
 
-    await user.selectOptions(screen.getByLabelText("备战页面"), "strategy");
+    await user.click(strategyTab());
+    expect(screen.getByLabelText("风险偏好")).toHaveValue("Aggressive");
     await user.click(screen.getByRole("button", { name: "生成主/备选策略" }));
     await screen.findByRole("article", { name: "主方案" });
     await user.click(screen.getByRole("button", { name: "保存为新策略版本" }));
     await within(screen.getByRole("region", { name: "比赛策略与主/备选" })).findByText(/已保存 .*版本 2/);
-    await user.selectOptions(screen.getByLabelText("备战页面"), "readiness");
+    await user.click(readinessTab());
     await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
-    expect(await screen.findByText("保存就绪 · 等待游戏进入冲刺赛或正赛")).toBeVisible();
+    expect(await within(screen.getByRole("region", { name: "就绪检查" })).findByText("保存就绪 · 等待游戏进入冲刺赛或正赛")).toBeVisible();
     expect(api.telemetry.connectionState).toBe("Connected");
   }, 20_000);
 });

@@ -52,6 +52,8 @@ export const queryKeys = {
   performance: (game: GameTitle, season: string, team: string) =>
     ["garage", "performance", game, season, team] as const,
   setups: (game: GameTitle, track: string) => ["setups", game, track] as const,
+  setupCatalog: (game: GameTitle) => ["setups", "catalog", game] as const,
+  trackCatalog: (game: GameTitle) => ["tracks", "catalog", game] as const,
   setupTests: (game: GameTitle, track: string) => ["setup-tests", game, track] as const,
   strategies: (game: GameTitle, track: string) => ["strategies", game, track] as const,
   history: ["history"] as const,
@@ -119,6 +121,14 @@ export function useHostSettings(enabled: boolean) {
     queryKey: queryKeys.hostSettings,
     queryFn: api.hostSettings,
     enabled,
+  });
+}
+
+export function useTrackCatalog(game: GameTitle) {
+  return useQuery({
+    queryKey: queryKeys.trackCatalog(game),
+    queryFn: () => api.trackCatalog(game),
+    staleTime: 5 * 60_000,
   });
 }
 
@@ -203,6 +213,14 @@ export function useSavePerformance(csrfToken: string, game: GameTitle, season: s
 export function useGenerateSetup(csrfToken: string) {
   return useMutation({
     mutationFn: (request: GenerateSetupRequest) => api.generateSetup(request, csrfToken),
+  });
+}
+
+export function useSetupCatalog(game: GameTitle) {
+  return useQuery({
+    queryKey: queryKeys.setupCatalog(game),
+    queryFn: () => api.setupCatalog(game),
+    staleTime: Number.POSITIVE_INFINITY,
   });
 }
 

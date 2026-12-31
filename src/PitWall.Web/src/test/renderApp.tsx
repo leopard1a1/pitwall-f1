@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { App } from "../App";
 import { useUiStore } from "../state/uiStore";
 import { usePreparationStore } from "../state/preparationStore";
+import { useBaselineTransferStore, useTrackContextStore } from "../state/trackContext";
 
 export function renderApp(initialRoute = "/") {
   const queryClient = new QueryClient({
@@ -19,6 +20,8 @@ export function renderApp(initialRoute = "/") {
     trialBase: null,
   });
   usePreparationStore.setState({ setup: null, strategy: null });
+  useTrackContextStore.setState({ game: null, trackName: null });
+  useBaselineTransferStore.setState({ pending: null });
   const user = userEvent.setup();
   const view = render(
     <QueryClientProvider client={queryClient}>

@@ -9,6 +9,7 @@ import {
   useTelemetryStatus,
 } from "../api/queries";
 import { usePreparationStore } from "../state/preparationStore";
+import { useTrackContext } from "../state/trackContext";
 import styles from "./ReadinessPanel.module.css";
 
 interface ReadinessCheck {
@@ -42,10 +43,12 @@ export function ReadinessPanel({ isHost, csrfToken }: { isHost: boolean; csrfTok
   const telemetryQuery = useTelemetryStatus();
   const aiQuery = usePublicAiStatus();
   const settingsQuery = useHostSettings(isHost);
-  const trackName = strategy?.trackName ?? setup?.trackName ?? "巴林国际赛道";
-  const preparedQuery = usePreparedPlan("F1_25", trackName);
-  const savePrepared = useSavePreparedPlan(csrfToken, "F1_25", trackName);
   const telemetry = telemetryQuery.data;
+  const game = telemetry?.game ?? "F1_25";
+  const trackContext = useTrackContext(game);
+  const trackName = trackContext.trackName ?? "";
+  const preparedQuery = usePreparedPlan(game, trackName);
+  const savePrepared = useSavePreparedPlan(csrfToken, game, trackName);
   const ai = aiQuery.data;
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
 
@@ -67,28 +70,35 @@ export function ReadinessPanel({ isHost, csrfToken }: { isHost: boolean; csrfTok
   const setupSamePerformanceOk = setup === null || setup.samePerformance !== "Unconfirmed";
   const samePerformanceOk = strategySamePerformanceOk && setupSamePerformanceOk;
   const samePerformanceDetail = !strategy
-    ? "策略工作台输入尚未加载；请回到备战页确认同性能。"
+    ? "策略工作台输入尚未加载；请前往计划页确认同性能。"
     : strategy.samePerformance === "Unconfirmed"
       ? "策略同性能未确认；请明确选择开启（系统不会代选）。"
       : setup?.samePerformance === "Unconfirmed"
         ? "调教同性能未确认；请明确选择开启或关闭。"
         : `策略：同性能开启；调教：${setup ? (setup.samePerformance === "Enabled" ? "同性能开启" : "同性能关闭") : "尚未加载"}。`;
-  const setupView = "/prepare?view=setup#setup-workbench";
-  const strategyView = "/prepare?view=strategy#strategy-workbench";
+  const setupView = "/setup";
+  const strategyView = "/plan?view=strategy";
   const samePerformanceJump = strategy?.samePerformance === "Unconfirmed" || !strategy
     ? strategyView
     : setupView;
 
+  const setupCurrentGame = setup === null || setup.game === undefined || setup.game === game;
+  const strategyCurrentGame = strategy === null || strategy.game === undefined || strategy.game === game;
   const consistent =
     setup !== null &&
     strategy !== null &&
+    setupCurrentGame &&
+    strategyCurrentGame &&
     setup.trackName === strategy.trackName &&
+    setup.trackName === trackName &&
     setup.isWet === strategy.isWet;
   const consistencyDetail = !setup || !strategy
     ? "调教与策略工作台输入尚未同时加载。"
-    : consistent
-      ? `赛道与干湿一致：${strategy.trackName} · ${strategy.isWet ? "湿地" : "干地"}。`
-      : `调教：${setup.trackName} · ${setup.isWet ? "湿地" : "干地"}；策略：${strategy.trackName} · ${strategy.isWet ? "湿地" : "干地"}。请统一条件后重新生成并保存。`;
+    : !setupCurrentGame || !strategyCurrentGame
+      ? "调教或策略上下文属于其它游戏；请切换到当前游戏后重新进入工作台生成并保存。"
+      : consistent
+        ? `赛道与干湿一致：${strategy.trackName} · ${strategy.isWet ? "湿地" : "干地"}。`
+        : `当前共享赛道：${trackName || "待选择"}；调教：${setup.trackName} · ${setup.isWet ? "湿地" : "干地"}；策略：${strategy.trackName} · ${strategy.isWet ? "湿地" : "干地"}。请统一条件后重新生成并保存。`;
   const consistencyJump = setup && (!strategy || setup.trackName !== strategy.trackName || setup.isWet !== strategy.isWet)
     ? setupView
     : strategyView;
@@ -143,8 +153,8 @@ export function ReadinessPanel({ isHost, csrfToken }: { isHost: boolean; csrfTok
       ok: connected,
       blocking: true,
       detail: dataDetail,
-      jumpHref: "/",
-      jumpLabel: "前往驾驶台",
+      jumpHref: "/live",
+      jumpLabel: "前往实时",
     },
     {
       key: "same-performance",
@@ -197,7 +207,7 @@ export function ReadinessPanel({ isHost, csrfToken }: { isHost: boolean; csrfTok
       ok: aiAvailable,
       blocking: false,
       detail: aiDetail,
-      jumpHref: isHost ? "/settings?section=ai" : undefined,
+      jumpHref: isHost ? "/data?section=ai&view=model" : undefined,
       jumpLabel: isHost ? "配置 AI" : undefined,
     },
     {
@@ -206,7 +216,7 @@ export function ReadinessPanel({ isHost, csrfToken }: { isHost: boolean; csrfTok
       ok: false,
       blocking: false,
       detail: "语音能力尚未实现；不影响本地调教、策略与就绪（非必需）。",
-      jumpHref: isHost ? "/settings?section=voice" : undefined,
+      jumpHref: isHost ? "/data?section=ai&view=voice" : undefined,
       jumpLabel: isHost ? "查看语音设置" : undefined,
     },
     {
@@ -215,7 +225,7 @@ export function ReadinessPanel({ isHost, csrfToken }: { isHost: boolean; csrfTok
       ok: autoSwitchOk,
       blocking: false,
       detail: autoSwitchDetail,
-      jumpHref: isHost ? "/settings?section=connection" : undefined,
+      jumpHref: isHost ? "/data?section=connection" : undefined,
       jumpLabel: isHost ? "打开连接设置" : undefined,
     },
   ];
@@ -228,7 +238,13 @@ export function ReadinessPanel({ isHost, csrfToken }: { isHost: boolean; csrfTok
   const currentPlan = preparedQuery.data?.current ?? null;
   const setupVersionId = setup?.savedVersionId ?? null;
   const strategyVersionId = strategy?.savedVersionId ?? null;
-  const canSaveReady = ready && setup !== null && strategy !== null && setupVersionId !== null && strategyVersionId !== null;
+  const canSaveReady =
+    ready &&
+    trackContext.trackName !== null &&
+    setup !== null &&
+    strategy !== null &&
+    setupVersionId !== null &&
+    strategyVersionId !== null;
   const saveError =
     savePrepared.error instanceof ApiRequestError
       ? `${savePrepared.error.message} ${savePrepared.error.nextAction}`
@@ -249,13 +265,13 @@ export function ReadinessPanel({ isHost, csrfToken }: { isHost: boolean; csrfTok
   }, [ready, blockingKey]);
 
   const saveReadyPlan = () => {
-    if (!setup || !strategy || !setupVersionId || !strategyVersionId) return;
+    if (!setup || !strategy || !setupVersionId || !strategyVersionId || !trackContext.trackName) return;
     savePrepared.reset();
     setSaveNotice(null);
     savePrepared.mutate(
       {
-        game: "F1_25",
-        trackName: strategy.trackName,
+        game,
+        trackName: trackContext.trackName,
         raceKind: strategy.raceKind,
         raceLength: strategy.raceLength,
         totalLaps: strategy.totalLaps,
@@ -280,11 +296,11 @@ export function ReadinessPanel({ isHost, csrfToken }: { isHost: boolean; csrfTok
   };
 
   return (
-    <section className={`surface ${styles.panel}`} aria-label="备战就绪检查">
+    <section className={`surface ${styles.panel}`} aria-labelledby="readiness-title">
       <div className={styles.header}>
         <div>
           <p className="eyebrow">READINESS</p>
-          <h2 id="readiness-title">备战就绪</h2>
+          <h2 id="readiness-title">就绪检查</h2>
           <p>
             逐项核对缺口；AI 与语音不可用不阻断。就绪只表示本地调教与策略已保存且条件一致，PitWall 不向游戏发送任何指令。
           </p>

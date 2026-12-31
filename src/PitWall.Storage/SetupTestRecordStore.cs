@@ -1,4 +1,5 @@
 using PitWall.Contracts;
+using PitWall.Engine;
 
 namespace PitWall.Storage;
 
@@ -90,13 +91,21 @@ public sealed class SetupTestRecordStore(DataDirectoryLayout layout, JsonFileSto
 
     private void Validate(SetupTestRecordDto record)
     {
+        if (!Enum.IsDefined(record.Setup.Game))
+        {
+            throw new SessionWriteException("调教测试记录包含未识别的枚举或无效标识。");
+        }
+
+        var catalog = GameCatalog.For(record.Setup.Game);
         if (record.SchemaVersion != 1 ||
             string.IsNullOrWhiteSpace(record.Id) ||
             string.IsNullOrWhiteSpace(record.Setup.TrackName) ||
             string.IsNullOrWhiteSpace(record.Setup.SetupId) ||
             string.IsNullOrWhiteSpace(record.Setup.SetupVersionId) ||
             string.IsNullOrWhiteSpace(record.Setup.CatalogVersion) ||
+            record.Setup.CatalogVersion != catalog.Version ||
             record.Setup.Values.Count == 0 ||
+            record.Setup.Values.Count > catalog.Parameters.Count ||
             record.Setup.VersionNumber <= 0 ||
             record.LapTimeMs == 0 ||
             record.LapTimeMs > 3_600_000 ||
@@ -108,12 +117,20 @@ public sealed class SetupTestRecordStore(DataDirectoryLayout layout, JsonFileSto
             throw new SessionWriteException("调教测试记录缺少必要字段或数值越界。");
         }
 
-        if (!Enum.IsDefined(record.Setup.Game) ||
-            !Enum.IsDefined(record.Setup.Objective) ||
+        if (!Enum.IsDefined(record.Setup.Objective) ||
             !Enum.IsDefined(record.Weather) ||
             !string.Equals(record.Setup.SetupVersionId, record.Setup.SetupVersionId.Trim(), StringComparison.Ordinal))
         {
             throw new SessionWriteException("调教测试记录包含未识别的枚举或无效标识。");
+        }
+
+        foreach (var (name, value) in record.Setup.Values)
+        {
+            if (!Enum.TryParse<SetupParameter>(name, ignoreCase: false, out var parameter) ||
+                !GameSetupCatalog.IsLegal(catalog.Definition(parameter), value))
+            {
+                throw new SessionWriteException("调教测试记录的调教值与当前目录不一致。");
+            }
         }
     }
 }

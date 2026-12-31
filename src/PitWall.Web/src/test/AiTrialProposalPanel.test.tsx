@@ -159,7 +159,7 @@ describe("工程师面板试算与提案", () => {
     expect(firstChat?.headers.get("X-PitWall-CSRF")).toBe("test-csrf");
     expect(firstChat?.body).toMatchObject({
       question: "把基准圈速提高 0.5 秒会怎样？",
-      page: "备战",
+      page: "计划",
       conversationId: expect.any(String),
       trialContext: {
         baseVersionId: saved.id,

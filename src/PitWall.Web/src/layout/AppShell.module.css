@@ -106,6 +106,7 @@
   z-index: 25;
   min-height: 0;
   grid-area: side;
+  overflow-y: auto;
   border-right: 1px solid var(--border);
   background: linear-gradient(180deg, var(--panel) 0%, #0B1013 100%);
 }
@@ -252,10 +253,16 @@
     var(--bg);
 }
 
+@media (min-width: 1280px) {
+  .shellEngineerOpen .main {
+    margin-right: min(390px, 30vw);
+  }
+}
+
 .content {
-  width: min(1360px, 100%);
+  width: min(1520px, 100%);
   margin: 0 auto;
-  padding: clamp(18px, 2.5vw, 32px);
+  padding: 24px 28px 48px;
 }
 
 .bottomNav {
@@ -273,7 +280,7 @@
 .bottomNav .navList {
   display: grid;
   height: 100%;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(7, 1fr);
   gap: 0;
 }
 

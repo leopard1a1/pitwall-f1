@@ -307,8 +307,8 @@ export function RacePlanPanel({ csrfToken }: { csrfToken: string }) {
         <div className={styles.notReady} role="note">
           <strong>实时计划尚未就绪</strong>
           <p>{state.notReadyReason ?? "等待游戏数据与已保存的就绪方案。"}</p>
-          <Link to="/prepare" className={styles.link}>
-            前往备战并保存就绪方案
+          <Link to="/plan?view=readiness" className={styles.link}>
+            前往计划页检查并保存就绪方案
           </Link>
         </div>
       )}

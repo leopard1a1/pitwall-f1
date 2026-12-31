@@ -1,8 +1,9 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { GenerateStrategyRequest } from "../api/contracts";
+import type { GameTitle, GenerateStrategyRequest } from "../api/contracts";
 
 export interface SetupReadinessState {
+  game?: GameTitle;
   trackName: string;
   isWet: boolean;
   savedCurrent: boolean;
@@ -17,6 +18,7 @@ export interface SetupReadinessState {
 }
 
 export interface StrategyReadinessState {
+  game?: GameTitle;
   trackName: string;
   raceKind: "Sprint" | "Race";
   raceLength: GenerateStrategyRequest["raceLength"];

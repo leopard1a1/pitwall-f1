@@ -1,11 +1,13 @@
 {
   "name": "pitwall-workspace",
+  "version": "1.1.0",
   "private": true,
   "packageManager": "pnpm@10.26.2",
   "scripts": {
+    "check:governance": "node scripts/check-ai-governance.mjs",
+    "test:governance": "node scripts/ai-governance.test.mjs",
     "build": "pnpm --dir src/PitWall.Web build",
     "test:web": "pnpm --dir src/PitWall.Web test",
     "test:e2e": "pnpm --dir tests/e2e test"
   }
 }
-

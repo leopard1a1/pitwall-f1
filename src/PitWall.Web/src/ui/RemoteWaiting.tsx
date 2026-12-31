@@ -17,7 +17,7 @@ export function RemoteWaiting({ bootstrap }: { bootstrap: BootstrapResponse }) {
           请在主机上完成确认
         </h1>
         <p className={styles.lead}>
-          当前设备通过局域网访问 PitWall。运行 PitWall 的电脑需要先完整阅读并确认免责声明；确认后，本页会自动进入驾驶台。LAN 设备不能代替主机确认或退出程序。
+          当前设备通过局域网访问 PitWall。运行 PitWall 的电脑需要先完整阅读并确认免责声明；确认后，本页会自动进入总览。LAN 设备不能代替主机确认或退出程序。
         </p>
         <details className={styles.details} open>
           <summary>只读完整免责声明</summary>
@@ -34,4 +34,3 @@ export function RemoteWaiting({ bootstrap }: { bootstrap: BootstrapResponse }) {
     </main>
   );
 }
-

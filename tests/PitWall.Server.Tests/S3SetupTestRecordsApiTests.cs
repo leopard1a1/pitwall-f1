@@ -76,7 +76,7 @@ public sealed class S3SetupTestRecordsApiTests
         Assert.All(created, record =>
         {
             Assert.Equal(saved.Id, record.Setup.SetupVersionId);
-            Assert.Equal("setup-model/1", record.Setup.ModelVersion);
+            Assert.Equal("setup-model/2", record.Setup.ModelVersion);
             Assert.Equal(25m, record.Setup.Values["FrontWing"]);
             Assert.False(record.Simulated);
             Assert.True(record.IncludeInCalibration);
@@ -242,13 +242,23 @@ public sealed class S3SetupTestRecordsApiTests
         ["RearWing"] = 25m,
         ["OnThrottleDifferential"] = 55m,
         ["OffThrottleDifferential"] = 55m,
+        ["FrontCamber"] = -3.00m,
+        ["RearCamber"] = -1.50m,
+        ["FrontToe"] = 0.05m,
+        ["RearToe"] = 0.25m,
+        ["FrontSuspension"] = 40m,
+        ["RearSuspension"] = 13m,
         ["FrontAntiRollBar"] = 6m,
         ["RearAntiRollBar"] = 6m,
-        ["FrontRideHeight"] = 6m,
-        ["RearRideHeight"] = 6m,
-        ["BrakeBiasPercent"] = 56m,
-        ["FrontTyrePressurePsi"] = 22.8m,
-        ["RearTyrePressurePsi"] = 22.8m,
+        ["FrontRideHeight"] = 40m,
+        ["RearRideHeight"] = 40m,
+        ["BrakePressure"] = 100m,
+        ["FrontBrakeDistributionPercent"] = 56m,
+        ["FrontRightTyrePressurePsi"] = 22.7m,
+        ["FrontLeftTyrePressurePsi"] = 22.7m,
+        ["RearRightTyrePressurePsi"] = 20.3m,
+        ["RearLeftTyrePressurePsi"] = 20.3m,
+        ["FuelLoadKg"] = 20m,
     };
 
     private static async Task<HttpResponseMessage> SendAsync(

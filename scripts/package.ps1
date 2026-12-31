@@ -1,5 +1,5 @@
 param(
-    [string]$Version = "1.0.1",
+    [string]$Version = "1.1.0",
     [switch]$SkipWebBuild,
     [switch]$VerifyOnly
 )
@@ -13,6 +13,9 @@ $buildOut = Join-Path $root "src\PitWall.Desktop\bin\Release\net10.0-windows"
 $serverWeb = Join-Path $root "src\PitWall.Server\wwwroot"
 $notesSource = Join-Path $root "packaging\CANDIDATE-NOTES.md"
 $usageSource = Join-Path $root "packaging\USAGE.md"
+$tutorialSourceName = "$([char]0x4F7F)$([char]0x7528)$([char]0x6559)$([char]0x5B66).md"
+$tutorialPackageName = "USAGE-TUTORIAL.md"
+$tutorialSource = Join-Path $root ("docs\" + $tutorialSourceName)
 $thirdPartySource = Join-Path $root "packaging\THIRD-PARTY.md"
 $distRoot = Join-Path $root "dist\candidate"
 $name = "PitWall-$Version-win-x64-framework-dependent"
@@ -64,6 +67,7 @@ if (-not $VerifyOnly) {
     }
     if (-not (Test-Path -LiteralPath $notesSource)) { throw "Candidate notes template missing: $notesSource" }
     if (-not (Test-Path -LiteralPath $usageSource)) { throw "Usage guide template missing: $usageSource" }
+    if (-not (Test-Path -LiteralPath $tutorialSource)) { throw "Usage tutorial template missing: $tutorialSource" }
     if (-not (Test-Path -LiteralPath $thirdPartySource)) { throw "Third-party component list template missing: $thirdPartySource" }
     if (-not $SkipWebBuild) {
         Invoke-Checked "Web production build" { & pnpm --dir $web build }
@@ -89,6 +93,7 @@ if (-not $VerifyOnly) {
     $stageDocs = Join-Path $stage "docs"
     New-Item -ItemType Directory -Force -Path $stageDocs | Out-Null
     Copy-Item -LiteralPath $usageSource -Destination (Join-Path $stageDocs "USAGE.md") -Force
+    Copy-Item -LiteralPath $tutorialSource -Destination (Join-Path $stageDocs $tutorialPackageName) -Force
     Copy-Item -LiteralPath $thirdPartySource -Destination (Join-Path $stageDocs "THIRD-PARTY.md") -Force
 
     $forbidden = @(Get-ChildItem -LiteralPath $stage -Recurse -File | Where-Object {
@@ -98,7 +103,7 @@ if (-not $VerifyOnly) {
     if ($forbidden.Count -gt 0) {
         throw "Development artifacts found in candidate: $($forbidden.Name -join ', ')"
     }
-    foreach ($rel in @("PitWall.exe", "PitWall.dll", "PitWall.runtimeconfig.json", "PitWall.deps.json", "wwwroot\index.html", "CANDIDATE-NOTES.md", "docs\USAGE.md", "docs\THIRD-PARTY.md")) {
+    foreach ($rel in @("PitWall.exe", "PitWall.dll", "PitWall.runtimeconfig.json", "PitWall.deps.json", "wwwroot\index.html", "CANDIDATE-NOTES.md", "docs\USAGE.md", ("docs\" + $tutorialPackageName), "docs\THIRD-PARTY.md")) {
         if (-not (Test-Path -LiteralPath (Join-Path $stage $rel))) { throw "Required candidate file missing: $rel" }
     }
     $assets = @(Get-ChildItem -LiteralPath (Join-Path $stage "wwwroot\assets") -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^index-.*\.(js|css)$' })

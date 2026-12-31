@@ -45,6 +45,15 @@ public static class PreparationEndpoints
                 throw new ApiProblemException(400, "TRACK_REQUIRED", "必须指定赛道。", "请先在调教或策略工作台选择赛道。");
             }
 
+            if (!TrackCatalog.IsCatalogTrack(request.Game, request.TrackName))
+            {
+                throw new ApiProblemException(
+                    400,
+                    "TRACK_NOT_IN_CATALOG",
+                    "该赛道不在当前游戏的赛道目录中。",
+                    "请重新选择当前游戏的赛道并保存对应调教与策略后再标记就绪。");
+            }
+
             if (request.TotalLaps < 2)
             {
                 throw new ApiProblemException(400, "PREPARATION_INVALID", "总圈数无效。", "请重新生成并保存策略后再标记就绪。");

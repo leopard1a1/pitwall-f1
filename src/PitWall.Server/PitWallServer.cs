@@ -36,6 +36,10 @@ public static class PitWallServer
         var layout = new DataDirectoryLayout(dataRoot);
         var writer = new AtomicFileWriter(options.FileFaultInjector);
         DataRootBootstrapper.InitializeOrValidate(layout, writer);
+        // 2026-12-31 user decision: the old 11-parameter setup baseline is deleted and no
+        // longer read. This removes legacy setup versions/tests/embedded history copies and
+        // ready-plan revisions that referenced a removed setup version.
+        _ = new LegacySetupDataCleaner(layout, writer).Cleanup(options.Clock.UtcNow);
 
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -164,8 +168,9 @@ public static class PitWallServer
         app.MapHostEndpoints();
         app.MapTelemetryEndpoints();
         app.MapGarageEndpoints();
-    app.MapSetupEndpoints();
-    app.MapSetupTestEndpoints();
+        app.MapSetupEndpoints();
+        app.MapSetupTestEndpoints();
+        app.MapTrackEndpoints();
         app.MapProfileEndpoints();
         app.MapStrategyEndpoints();
         app.MapPreparationEndpoints();

@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "scan": {
+    "directories": [
+      { "directory": ".", "recursive": false, "extensions": [".md", ".txt"] },
+      { "directory": "各版本需求确认稿件", "recursive": true, "extensions": [".md", ".txt"] },
+      { "directory": "各版本产品需求文档 PRD", "recursive": true, "extensions": [".md", ".txt"] },
+      { "directory": "各版本PRD对应的开发计划", "recursive": true, "extensions": [".md", ".txt"] },
+      { "directory": "各版本页面结构与交互设计稿件", "recursive": true, "extensions": [".md", ".txt"] },
+      { "directory": "PitWall · F1", "recursive": false, "extensions": [".md", ".txt"] },
+      { "directory": "PitWall · F1/docs", "recursive": true, "extensions": [".md"] },
+      { "directory": "PitWall · F1/packaging", "recursive": true, "extensions": [".md"] }
+    ],
+    "excluded": [
+      { "path": "showcase/", "reason": "展示片、截图与 QA 产出，不是 AI 规则或工程要求。" },
+      { "path": "PitWall · F1/.tools/", "reason": "第三方离线工具链与依赖自带说明。" },
+      { "path": "PitWall · F1/src/**/node_modules/", "reason": "第三方依赖文档。" },
+      { "path": "PitWall · F1/dist/", "reason": "构建产物，由源码和打包脚本重新生成。" },
+      { "path": "PitWall · F1/docs/**/*.log", "reason": "自动测试和构建日志，不是规则文本。" }
+    ]
+  },
+  "lintConfig": {
+    "aiEntry": {
+      "paths": ["AGENTS.md", "PitWall · F1/AGENTS.md"],
+      "maxNonEmptyLines": 16,
+      "requiredTokens": ["verify-ai-contract.ps1", "contracts.json", "documents.json"]
+    },
+    "acceptanceMap": {
+      "path": "PitWall · F1/docs/verification/1.1.0/AC-task-evidence-map.md",
+      "expectedTotal": 66,
+      "expectedByGate": { "G1": 17, "G2": 12, "G3": 7, "G4": 10, "G5": 10, "G6": 10 }
+    }
+  },
+  "reasons": {
+    "historical": "历史版本的需求、计划或验收记录，只用于追溯；不作为现行执行依据。",
+    "evidence": "验证记录与证据说明；验收结论仍由对应测试、日志和人工确认支撑。",
+    "process-template": "生成或修订文档的流程模板，不定义可自动验证的系统行为。",
+    "human-gate": "阶段门禁、送验清单或用户确认流程，自动化测试不能替代人工判断。",
+    "narrative": "解释性背景与未自动化的判断保留为文字；其中可判定约束已登记到 contracts.json。",
+    "user-doc": "面向用户或发布使用者的说明，不是 AI 行为规则。",
+    "developer-index": "开发导航或操作说明，执行入口是验证脚本，不在这里复制规则。",
+    "technical-context": "运行环境和工具链背景说明，实际执行由现有构建、打包脚本和项目引用承担。"
+  },
+  "entries": [
+    { "path": "AGENTS.md", "kind": "ai-bootstrap", "status": "executable" },
+    { "path": "README.md", "kind": "workspace-index", "status": "documentary", "rationale": "developer-index" },
+    { "path": "f1系列游戏智能助手需求完善提示词.txt", "kind": "process-prompt", "status": "documentary", "rationale": "process-template" },
+    { "path": "PRD要求提示词.txt", "kind": "process-prompt", "status": "documentary", "rationale": "process-template" },
+    { "path": "根据PRD生成开发计划提示词.txt", "kind": "process-prompt", "status": "documentary", "rationale": "process-template" },
+    { "path": "根据开发计划开始开发提示词.txt", "kind": "process-prompt", "status": "documentary", "rationale": "process-template" },
+
+    { "path": "各版本PRD对应的开发计划/PitWall · F1 工程师台 1.0 开发计划.md", "kind": "development-plan", "status": "documentary", "rationale": "historical" },
+    { "path": "各版本PRD对应的开发计划/PitWall · F1 工程师台 1.0.1 开发计划（F1 24、F1 23 独立遥测解码）.md", "kind": "development-plan", "status": "documentary", "rationale": "historical" },
+    { "path": "各版本PRD对应的开发计划/PitWall · F1 工程师台 1.1.0 开发计划（分阶段门禁）.md", "kind": "development-plan", "status": "documentary", "rationale": "historical" },
+    { "path": "各版本PRD对应的开发计划/PitWall · F1 工程师台 1.1.0 开发计划（分阶段门禁）（第二版）.md", "kind": "development-plan", "status": "documentary", "rationale": "human-gate" },
+    { "path": "各版本PRD对应的开发计划/PitWall · F1 工程师台 1.1.0 开发计划（第二版·分册）/00-总览与执行总则.md", "kind": "development-plan", "status": "documentary", "rationale": "human-gate" },
+    { "path": "各版本PRD对应的开发计划/PitWall · F1 工程师台 1.1.0 开发计划（第二版·分册）/G0-范围冻结与基线盘点.md", "kind": "development-plan", "status": "documentary", "rationale": "human-gate" },
+    { "path": "各版本PRD对应的开发计划/PitWall · F1 工程师台 1.1.0 开发计划（第二版·分册）/G1-界面重构与全局AI聊天框.md", "kind": "development-plan", "status": "documentary", "rationale": "human-gate" },
+    { "path": "各版本PRD对应的开发计划/PitWall · F1 工程师台 1.1.0 开发计划（第二版·分册）/G2-车辆状态面板.md", "kind": "development-plan", "status": "documentary", "rationale": "human-gate" },
+    { "path": "各版本PRD对应的开发计划/PitWall · F1 工程师台 1.1.0 开发计划（第二版·分册）/G3-F1 23赛道特性与基准.md", "kind": "development-plan", "status": "documentary", "rationale": "human-gate" },
+    { "path": "各版本PRD对应的开发计划/PitWall · F1 工程师台 1.1.0 开发计划（第二版·分册）/G4-F1 23调校目录与手动调校.md", "kind": "development-plan", "status": "documentary", "rationale": "human-gate" },
+    { "path": "各版本PRD对应的开发计划/PitWall · F1 工程师台 1.1.0 开发计划（第二版·分册）/G5-无可用调校数据时自动首推.md", "kind": "development-plan", "status": "documentary", "rationale": "human-gate" },
+    { "path": "各版本PRD对应的开发计划/PitWall · F1 工程师台 1.1.0 开发计划（第二版·分册）/G6-最终验收与范围审计.md", "kind": "development-plan", "status": "documentary", "rationale": "human-gate" },
+
+    { "path": "各版本产品需求文档 PRD/PitWall · F1 工程师台 1.0 产品需求文档 (PRD).md", "kind": "product-requirement", "status": "documentary", "rationale": "historical" },
+    { "path": "各版本产品需求文档 PRD/PitWall · F1 工程师台 1.0.1 产品需求文档 (PRD).md", "kind": "product-requirement", "status": "documentary", "rationale": "historical" },
+    { "path": "各版本产品需求文档 PRD/PitWall · F1 工程师台 1.1.0 产品需求文档 (PRD).md", "kind": "product-requirement", "status": "documentary", "rationale": "historical" },
+    { "path": "各版本产品需求文档 PRD/PitWall · F1 工程师台 1.1.0 产品需求文档 (PRD)（第二版）.md", "kind": "product-requirement", "status": "partial", "rationale": "narrative" },
+
+    { "path": "各版本需求确认稿件/F1 智能助手 1.0 需求确认稿（第五版）.txt", "kind": "requirement-confirmation", "status": "documentary", "rationale": "historical" },
+    { "path": "各版本需求确认稿件/PitWall · F1 工程师台 1.0 小改版需求确认稿（F1 24、F1 23 独立遥测解码）.md", "kind": "requirement-confirmation", "status": "documentary", "rationale": "historical" },
+    { "path": "各版本需求确认稿件/PitWall · F1 工程师台 1.1.0 需求确认稿（F1 23 调校与赛道修正、车辆状态面板、界面重构）.md", "kind": "requirement-confirmation", "status": "documentary", "rationale": "human-gate" },
+    { "path": "各版本页面结构与交互设计稿件/1.0 页面结构与交互设计（完整确认稿）.txt", "kind": "interaction-design", "status": "documentary", "rationale": "historical" },
+
+    { "path": "PitWall · F1/AGENTS.md", "kind": "ai-bootstrap", "status": "executable" },
+    { "path": "PitWall · F1/README.md", "kind": "project-readme", "status": "documentary", "rationale": "developer-index" },
+    { "path": "PitWall · F1/GLOSSARY.md", "kind": "glossary", "status": "partial", "rationale": "narrative" },
+    { "path": "PitWall · F1/docs/使用教学.md", "kind": "user-guide", "status": "documentary", "rationale": "user-doc" },
+    { "path": "PitWall · F1/docs/adr/0001-runtime-and-toolchain.md", "kind": "architecture-decision", "status": "documentary", "rationale": "technical-context" },
+    { "path": "PitWall · F1/docs/adr/0002-110-domain-and-gate-boundaries.md", "kind": "architecture-decision", "status": "partial", "rationale": "narrative" },
+    { "path": "PitWall · F1/docs/adr/0003-g1-reference-visual-parity.md", "kind": "architecture-decision", "status": "partial", "rationale": "narrative" },
+    { "path": "PitWall · F1/docs/adr/0004-unified-f1-setup-catalog.md", "kind": "architecture-decision", "status": "partial", "rationale": "narrative" },
+    { "path": "PitWall · F1/docs/adr/0005-track-directory-and-model-characteristics.md", "kind": "architecture-decision", "status": "partial", "rationale": "narrative" },
+    { "path": "PitWall · F1/packaging/CANDIDATE-NOTES.md", "kind": "release-notes", "status": "documentary", "rationale": "user-doc" },
+    { "path": "PitWall · F1/packaging/THIRD-PARTY.md", "kind": "third-party-notice", "status": "documentary", "rationale": "user-doc" },
+    { "path": "PitWall · F1/packaging/USAGE.md", "kind": "user-guide", "status": "documentary", "rationale": "user-doc" },
+
+    { "path": "PitWall · F1/docs/verification/1.0.1/README.md", "kind": "verification", "status": "documentary", "rationale": "evidence" },
+    { "path": "PitWall · F1/docs/verification/1.0.1/f1-23.md", "kind": "verification", "status": "documentary", "rationale": "evidence" },
+    { "path": "PitWall · F1/docs/verification/1.0.1/f1-24.md", "kind": "verification", "status": "documentary", "rationale": "evidence" },
+    { "path": "PitWall · F1/docs/verification/1.0.1/protocol-f1-23.md", "kind": "verification", "status": "documentary", "rationale": "evidence" },
+    { "path": "PitWall · F1/docs/verification/1.0.1/protocol-f1-24.md", "kind": "verification", "status": "documentary", "rationale": "evidence" },
+    { "path": "PitWall · F1/docs/verification/1.0.1/evidence/f1-23-2026-12-30/README.md", "kind": "verification", "status": "documentary", "rationale": "evidence" },
+    { "path": "PitWall · F1/docs/verification/AC-traceability.md", "kind": "verification", "status": "documentary", "rationale": "historical" },
+    { "path": "PitWall · F1/docs/verification/S1.md", "kind": "verification", "status": "documentary", "rationale": "evidence" },
+    { "path": "PitWall · F1/docs/verification/S2.md", "kind": "verification", "status": "documentary", "rationale": "evidence" },
+    { "path": "PitWall · F1/docs/verification/S3-partial.md", "kind": "verification", "status": "documentary", "rationale": "evidence" },
+    { "path": "PitWall · F1/docs/verification/S4-partial.md", "kind": "verification", "status": "documentary", "rationale": "evidence" },
+    { "path": "PitWall · F1/docs/verification/S5-partial.md", "kind": "verification", "status": "documentary", "rationale": "evidence" },
+    { "path": "PitWall · F1/docs/verification/S6-package-candidate.md", "kind": "verification", "status": "documentary", "rationale": "evidence" },
+
+    { "path": "PitWall · F1/docs/verification/1.1.0/AC-task-evidence-map.md", "kind": "acceptance-map", "status": "partial", "rationale": "narrative" },
+    { "path": "PitWall · F1/docs/verification/1.1.0/D0-01-baseline.md", "kind": "verification", "status": "documentary", "rationale": "evidence" },
+    { "path": "PitWall · F1/docs/verification/1.1.0/D0-02-impact.md", "kind": "verification", "status": "documentary", "rationale": "evidence" },
+    { "path": "PitWall · F1/docs/verification/1.1.0/D0-04-toolchain-and-copy.md", "kind": "verification", "status": "documentary", "rationale": "evidence" },
+    { "path": "PitWall · F1/docs/verification/1.1.0/G0-门禁记录.md", "kind": "verification", "status": "documentary", "rationale": "evidence" },
+    { "path": "PitWall · F1/docs/verification/1.1.0/G1/D1-01-ui-mapping-design.md", "kind": "verification", "status": "documentary", "rationale": "evidence" },
+    { "path": "PitWall · F1/docs/verification/1.1.0/G1/G1-送验记录.md", "kind": "verification", "status": "documentary", "rationale": "evidence" },
+    { "path": "PitWall · F1/docs/verification/1.1.0/G1-G6-gate-checklist.md", "kind": "acceptance-gate", "status": "documentary", "rationale": "human-gate" },
+    { "path": "PitWall · F1/docs/verification/1.1.0/G3/G3-送验记录.md", "kind": "verification", "status": "documentary", "rationale": "evidence" },
+    { "path": "PitWall · F1/docs/verification/1.1.0/G4/G4-送验记录.md", "kind": "verification", "status": "documentary", "rationale": "evidence" },
+    { "path": "PitWall · F1/docs/verification/1.1.0/版本1.1.0与文档更新记录.md", "kind": "version-record", "status": "partial", "rationale": "narrative" },
+    { "path": "PitWall · F1/docs/verification/1.1.0/证据模板.md", "kind": "evidence-template", "status": "documentary", "rationale": "process-template" }
+  ]
+}

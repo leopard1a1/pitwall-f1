@@ -85,7 +85,7 @@ export function SettingsPage({ bootstrap }: { bootstrap: BootstrapResponse }) {
   );
 }
 
-function AboutSection({ bootstrap }: { bootstrap: BootstrapResponse }) {
+export function AboutSection({ bootstrap }: { bootstrap: BootstrapResponse }) {
   const disclaimer = useDisclaimer();
   return (
     <div className={styles.about}>
@@ -131,7 +131,7 @@ function AboutSection({ bootstrap }: { bootstrap: BootstrapResponse }) {
   );
 }
 
-function AiSettingsSection({ bootstrap }: { bootstrap: BootstrapResponse }) {
+export function AiSettingsSection({ bootstrap }: { bootstrap: BootstrapResponse }) {
   const statusQuery = useAiHostStatus(true);
   const update = useUpdateAiConfig(bootstrap.csrfToken);
   const test = useTestAi(bootstrap.csrfToken);
@@ -193,7 +193,7 @@ function AiSettingsSection({ bootstrap }: { bootstrap: BootstrapResponse }) {
         <h2>AI 模型</h2>
         <p>工程师 AI 只做解释、问答和待确认提案；未配置或暂时不可用时，画像、调教、策略、提醒与历史完全由内置算法继续工作。</p>
         <p>
-          <Link to="/records">查看本机对话与提案记录</Link>
+           <Link to="/data?section=records&view=ai-records">查看本机对话与提案记录</Link>
         </p>
       </div>
       <div className={styles.aiGrid}>
@@ -271,7 +271,7 @@ function AiSettingsSection({ bootstrap }: { bootstrap: BootstrapResponse }) {
   );
 }
 
-function ConnectionSettings({ bootstrap }: { bootstrap: BootstrapResponse }) {
+export function ConnectionSettings({ bootstrap }: { bootstrap: BootstrapResponse }) {
   const settingsQuery = useHostSettings(true);
   const update = useUpdateHostSettings(bootstrap);
   const restart = useRestartHost(bootstrap);
@@ -301,7 +301,10 @@ function ConnectionSettings({ bootstrap }: { bootstrap: BootstrapResponse }) {
       setTelemetryPort(settingsQuery.data.telemetryPort);
       setRacePlanThresholds(settingsQuery.data.racePlanThresholds);
     }
-  }, [revision, settingsQuery.data]);
+    // Only resync the form when the stored revision changes. A window-focus refetch that returns
+    // the same revision must not overwrite inputs the host is still editing (for example after
+    // choosing another default game but before pressing save).
+  }, [revision]);
 
   if (settingsQuery.isLoading) {
     return <p role="status">正在读取主机设置…</p>;
@@ -603,7 +606,7 @@ function formatBytes(bytes: number): string {
   return `${value.toFixed(1)} ${units[unit]}`;
 }
 
-function DataSection({ bootstrap }: { bootstrap: BootstrapResponse }) {
+export function DataSection({ bootstrap }: { bootstrap: BootstrapResponse }) {
   const usage = useDataDirectoryInfo();
   const open = useOpenDataDirectory(bootstrap.csrfToken);
   const openError =
@@ -724,7 +727,7 @@ function DataSection({ bootstrap }: { bootstrap: BootstrapResponse }) {
   );
 }
 
-function PendingSection({
+export function PendingSection({
   title,
   description,
   status,

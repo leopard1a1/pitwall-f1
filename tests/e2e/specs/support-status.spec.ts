@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+﻿import { expect, test, type Page } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
 import { createSocket } from "node:dgram";
 import { mkdirSync, rmSync } from "node:fs";
@@ -30,15 +30,16 @@ test.afterAll(async () => {
   }
 });
 
-test("生产目录在设置、顶栏和驾驶台显示本地方案，收到对应 F1 24 数据也只给出专门拒绝", async ({ page }) => {
+test("生产目录在数据设置、顶栏和实时页显示本地方案，收到对应 F1 24 数据也只给出专门拒绝", async ({ page }) => {
   await confirm(page, localHost.url);
   const port = await freeUdpPort();
   await setGameAndPort(page, localHost.url, "F1_25", "F1_24", port);
 
   const context = page.getByLabel("当前比赛上下文");
   await expect(context.getByText("F1 24 · 本地方案")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "F1 24 · 本地方案 · 未启用实时遥测" })).toBeVisible();
-  await expect(page.getByLabel("数据连接状态：本地方案 · 未启用实时遥测").first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "实时工程师" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "该游戏未启用实时遥测" })).toBeVisible();
+  await expect(page.getByLabel("数据连接状态：该游戏未启用实时遥测").first()).toBeVisible();
   await expect(page.getByText("正常接收")).toHaveCount(0);
   await expect(page.getByText("等待数据")).toHaveCount(0);
 
@@ -54,32 +55,35 @@ test("生产目录在设置、顶栏和驾驶台显示本地方案，收到对�
     .toBeGreaterThan(0);
   await expect(page.getByText(/不会作为有效遥测接收，也不会创建场次或圈速/)).toBeVisible();
   await expect(page.getByText("有效帧 0")).toBeVisible();
-  await expect(page.getByLabel("数据连接状态：本地方案 · 未启用实时遥测").first()).toBeVisible();
+  await expect(page.getByLabel("数据连接状态：该游戏未启用实时遥测").first()).toBeVisible();
   await page.getByRole("button", { name: "停止接收" }).click();
   await expect(page.getByRole("button", { name: "开始接收" })).toBeVisible();
 
-  await page.goto(`${localHost.url}/settings?section=connection`);
+  await page.goto(`${localHost.url}/data?section=connection`);
+  await expect(page.getByRole("heading", { level: 1, name: "数据与设置" })).toBeVisible();
   const game = page.getByLabel("默认游戏");
   await expect(game.getByRole("option", { name: "F1 25 · 实时遥测" })).toHaveCount(1);
   await expect(game.getByRole("option", { name: "F1 24 · 本地方案" })).toHaveCount(1);
   await expect(game.getByRole("option", { name: "F1 23 · 实时遥测" })).toHaveCount(1);
 });
 
-test("测试注入双通过目录后，顶栏与发送接收状态切换为 F1 24 实时遥测并接收该游戏场次", async ({ page }) => {
+test("测试注入双通过目录后，顶栏与实时页状态切换为 F1 24 实时遥测并接收该游戏场次", async ({ page }) => {
   await confirm(page, promotedHost.url);
   const port = await freeUdpPort();
   await setGameAndPort(page, promotedHost.url, "F1_25", "F1_24", port);
 
   const context = page.getByLabel("当前比赛上下文");
   await expect(context.getByText("F1 24 · 实时遥测")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "F1 24 · 本地方案 · 未启用实时遥测" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1, name: "实时工程师" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "该游戏未启用实时遥测" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 2, name: "已停止" })).toBeVisible();
 
   await page.getByRole("button", { name: "开始接收" }).click();
   await expect
     .poll(
       async () => {
         await sendUdp(port, f124Session(7002));
-        return page.getByLabel("数据连接状态：正常接收").count();
+        return page.getByLabel("数据连接状态：接收中").count();
       },
       { timeout: 10_000, intervals: [250] },
     )
@@ -101,7 +105,7 @@ async function confirm(page: Page, url: string): Promise<void> {
   await expect(dialog).toBeVisible();
   await dialog.getByText("查看完整免责声明").click();
   await dialog.getByRole("button", { name: "我已阅读并了解" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "驾驶台" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "总览" })).toBeVisible();
 }
 
 async function setGameAndPort(
@@ -111,14 +115,16 @@ async function setGameAndPort(
   next: string,
   port: number,
 ): Promise<void> {
-  await page.goto(`${url}/settings?section=connection`);
+  await page.goto(`${url}/data?section=connection`);
+  await expect(page.getByRole("heading", { level: 1, name: "数据与设置" })).toBeVisible();
   const game = page.getByLabel("默认游戏");
   await expect(game).toHaveValue(original);
   await game.selectOption(next);
   await page.getByLabel("游戏数据端口（UDP）").fill(String(port));
   await page.getByRole("button", { name: "保存设置" }).click();
   await expect(page.getByText("设置已保存到主机数据目录。")).toBeVisible();
-  await page.goto(url);
+  await page.goto(`${url}/live`);
+  await expect(page.getByRole("heading", { level: 1, name: "实时工程师" })).toBeVisible();
 }
 
 function f124Session(uid: number): Buffer {

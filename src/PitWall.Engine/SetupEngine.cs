@@ -41,10 +41,10 @@ public sealed record SetupInput(
 public sealed record SetupParameterSuggestion(
     SetupParameter Parameter,
     string Name,
-    decimal Value,
-    decimal Low,
-    decimal High,
-    decimal Confidence,
+    decimal? Value,
+    decimal? Low,
+    decimal? High,
+    decimal? Confidence,
     bool Locked,
     decimal? WouldHaveBeen,
     string Reason,
@@ -89,7 +89,7 @@ public static class SetupEngine
         foreach (var (parameter, value) in input.LockedValues)
         {
             var definition = Definition(catalog, parameter);
-            if (value < definition.Minimum || value > definition.Maximum || !IsOnStep(definition, value))
+            if (!GameSetupCatalog.IsLegal(definition, value))
             {
                 throw new ArgumentOutOfRangeException(nameof(input), $"{definition.Name} 的锁定值 {value} 不在目录范围或步进内。");
             }
@@ -106,7 +106,7 @@ public static class SetupEngine
             foreach (var (parameter, value) in input.CurrentValues)
             {
                 var definition = Definition(catalog, parameter);
-                if (value < definition.Minimum || value > definition.Maximum || !IsOnStep(definition, value))
+                if (!GameSetupCatalog.IsLegal(definition, value))
                 {
                     throw new ArgumentOutOfRangeException(nameof(input), $"{definition.Name} 的当前值 {value} 不在目录范围或步进内。");
                 }
@@ -155,6 +155,14 @@ public static class SetupEngine
             missing.Add("未提供当前调教值，无法计算相对车辆现状的变化；对照值为模型中性种子。");
         }
 
+        if (!catalog.VerifiedByGameUi)
+        {
+            missing.Add(catalog.VerificationNote);
+        }
+
+        var uncoveredCount = catalog.Parameters.Count(definition => !SetupModelEngine.IsCovered(definition.Parameter));
+        missing.Add($"模型仅对 {catalog.Parameters.Count - uncoveredCount} 项有既有语义的工程方向；其余 {uncoveredCount} 项（载油量、四轮定位、前后悬挂、刹车压力、四轮胎压）没有该系列的模型依据，手动生成的推荐值为“未覆盖”。");
+
         var calibrationSamples = SelectCalibrationSamples(game, input, catalog, model.Objective);
         var calibrationAdjustment = calibrationSamples.Length >= 3
             ? Math.Min(0.06m, calibrationSamples.Length * 0.015m)
@@ -169,8 +177,25 @@ public static class SetupEngine
 
         foreach (var definition in catalog.Parameters)
         {
-            var preferred = model.PreferredValues[definition.Parameter];
             var locked = input.LockedValues.TryGetValue(definition.Parameter, out var lockedValue);
+            if (!SetupModelEngine.IsCovered(definition.Parameter))
+            {
+                suggestions.Add(new SetupParameterSuggestion(
+                    definition.Parameter,
+                    definition.Name,
+                    null,
+                    null,
+                    null,
+                    null,
+                    locked,
+                    null,
+                    $"当前模型没有“{definition.Name}”的调校依据，手动生成不给出推荐值，标记为未覆盖。{(locked ? "该项已锁定；锁定不会使未覆盖字段产生推荐值。" : string.Empty)}",
+                    definition.Tradeoff,
+                    "未覆盖 · 无模型依据"));
+                continue;
+            }
+
+            var preferred = model.PreferredValues[definition.Parameter];
             var value = model.Values[definition.Parameter];
             var confidence = Math.Clamp(baseConfidence, 0.2m, 0.95m);
             var spread = StepSpanFor(definition, confidence);
@@ -218,7 +243,8 @@ public static class SetupEngine
             [
                 "模型使用固定工程系数，在当前目录范围与步进内做确定性搜索；不是游戏物理模拟。",
                 "指标为 0–100 相对工程分，不是圈速、温度或成绩保证；当前调教缺失时不给出变化值。",
-                "未包含前/后倾角、束角、悬挂弹簧或四轮独立胎压；目录与模型均待游戏内核验。",
+                "模型仅覆盖 9 项与旧方向同义的参数；载油量、四轮定位、前后悬挂、刹车压力和四轮胎压共 12 项未覆盖，不参与雷达与参数推荐。",
+                "目录的名称、单位、范围与显示精度按产品口径；合法离散步进尚未取得 F1 系列实机核对证据，当前为临时步进。",
                 "症状与练习反馈会改变模型权重；它们不能替代真实圈速、轮胎磨损与驾驶验证。",
             ],
             calibrationNote,
@@ -277,12 +303,6 @@ public static class SetupEngine
     {
         var spanSteps = confidence >= 0.8m ? 0m : confidence >= 0.6m ? 1m : 2m;
         return definition.Step * spanSteps;
-    }
-
-    private static bool IsOnStep(SetupParameterDefinition definition, decimal value)
-    {
-        var steps = (value - definition.Minimum) / definition.Step;
-        return steps >= 0 && steps == Math.Truncate(steps) && value <= definition.Maximum;
     }
 
     private static SetupParameterDefinition Definition(GameSetupCatalog catalog, SetupParameter parameter) =>

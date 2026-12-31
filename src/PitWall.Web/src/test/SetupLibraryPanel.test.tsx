@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { SetupVersionDto } from "../api/contracts";
 import { FakePitWallApi } from "./fakes";
 import { renderApp } from "./renderApp";
+import { UNIFIED_CATALOG_VERSION, UNIFIED_MODEL_VERSION } from "./setupCatalogFixture";
 
 function setupVersion(
   id: string,
@@ -23,21 +24,21 @@ function setupVersion(
     isWet: false,
     samePerformance: "Enabled",
     performanceSnapshotId: null,
-    catalogVersion: "f1_25-setup-baseline/1",
+    catalogVersion: UNIFIED_CATALOG_VERSION,
     inputFingerprint: "setup-test-fingerprint",
     suggestions: [
       {
         parameter: "FrontWing",
-        name: "前翼",
+        name: "前翼气动设置",
         value: 25,
         low: 20,
         high: 30,
         confidence: 0.8,
         locked: false,
         wouldHaveBeen: null,
-        reason: "前翼影响前轴下压力。",
+        reason: "前翼气动设置影响前轴下压力。",
         tradeoff: "角度过大会增加阻力。",
-        source: "推算 · f1_25-setup-baseline/1",
+        source: `推算 · ${UNIFIED_CATALOG_VERSION} · ${UNIFIED_MODEL_VERSION}`,
       },
     ],
     tradeoffSummary: "整体平衡取舍。",

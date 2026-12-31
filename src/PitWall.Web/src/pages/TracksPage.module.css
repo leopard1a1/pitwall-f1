@@ -1,0 +1,134 @@
+.contextGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.card {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 18px;
+}
+
+.card h2 {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: 17px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--border);
+}
+
+.facts > div {
+  min-width: 0;
+  background: var(--workspace);
+  padding: 11px 13px;
+}
+
+.facts dt {
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+.facts dd {
+  margin: 6px 0 0;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  margin: 0;
+  border: 1px solid rgb(245 165 36 / 30%);
+  border-left: 3px solid var(--warn);
+  border-radius: 8px;
+  background: rgb(245 165 36 / 6%);
+  padding: 11px 13px;
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.tableWrap table {
+  width: 100%;
+  min-width: 440px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.tableWrap caption {
+  padding: 11px 13px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: left;
+}
+
+.tableWrap th,
+.tableWrap td {
+  border-top: 1px solid var(--border);
+  padding: 10px 13px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.tableWrap thead th {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.tableWrap tbody th {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.tableWrap tbody td {
+  color: var(--text-soft);
+}
+
+.tableWrap tbody td:first-child {
+  color: var(--muted);
+  font-family: var(--font-data);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 960px) {
+  .contextGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .card {
+    padding: 15px;
+  }
+
+  .facts {
+    grid-template-columns: 1fr;
+  }
+}

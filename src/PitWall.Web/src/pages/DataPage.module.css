@@ -1,0 +1,103 @@
+.page {
+  display: grid;
+  min-width: 0;
+  gap: 18px;
+}
+
+.page > * {
+  min-width: 0;
+}
+
+.tabs,
+.subTabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  padding: 8px;
+}
+
+.subTabs {
+  background: var(--workspace);
+}
+
+.tab,
+.tabActive,
+.subTab,
+.subTabActive {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.tab,
+.subTab {
+  color: var(--muted);
+}
+
+.tab:hover,
+.subTab:hover {
+  background: rgb(255 255 255 / 4%);
+  color: var(--text);
+}
+
+.tabActive,
+.subTabActive {
+  background: rgb(225 6 0 / 12%);
+  color: #fff;
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.tabActive:hover,
+.subTabActive:hover,
+.tabActive:focus-visible,
+.subTabActive:focus-visible {
+  color: #fff;
+}
+
+.crossLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 8px 4px;
+  color: var(--info);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.content {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  padding: clamp(18px, 2.5vw, 28px);
+  overflow-wrap: anywhere;
+}
+
+.aiLayout {
+  display: grid;
+  min-width: 0;
+  gap: 18px;
+}
+
+.aiLayout > * {
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .crossLink {
+    margin-left: 0;
+  }
+}

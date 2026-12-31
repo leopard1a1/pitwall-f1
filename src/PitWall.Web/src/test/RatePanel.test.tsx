@@ -72,7 +72,7 @@ function ratesFixture(overrides: Partial<TrackRatesDto> = {}): TrackRatesDto {
   };
 }
 
-describe("备战页赛道损耗倍率", () => {
+describe("计划页赛道损耗倍率", () => {
   it("主机展示手动优先与自动证据，并清除/保存锁定手动倍率", async () => {
     const api = new FakePitWallApi({ isHost: true, confirmed: true });
     api.rates = ratesFixture({

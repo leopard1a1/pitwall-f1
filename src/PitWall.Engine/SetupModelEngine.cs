@@ -28,7 +28,7 @@ public sealed record SetupModelResult(
 /// </summary>
 public static class SetupModelEngine
 {
-    public const string Version = "setup-model/1";
+    public const string Version = "setup-model/2";
     public const string FixedDisclaimer = "模型评估是工程估算，不保证圈速、轮胎温度或游戏内驾驶感受。";
 
     private enum Metric
@@ -68,7 +68,7 @@ public static class SetupModelEngine
                 "brakingStability",
                 "制动稳定",
                 100m,
-                "0–100 工程指数；包含刹车偏置偏离模型锚点的惩罚。"),
+                "0–100 工程指数；包含前轮刹车分配偏离模型锚点的惩罚。"),
             [Metric.HighSpeedStability] = new(
                 "highSpeedStability",
                 "高速稳定",
@@ -97,10 +97,16 @@ public static class SetupModelEngine
             [SetupParameter.RearAntiRollBar] = [-10m, 6m, 2m, 0m, -4m, -2m, 0m],
             [SetupParameter.FrontRideHeight] = [4m, -2m, 0m, 0m, -6m, 4m, 3m],
             [SetupParameter.RearRideHeight] = [-5m, -2m, -3m, 0m, -8m, 3m, 4m],
-            [SetupParameter.BrakeBiasPercent] = [6m, 0m, -2m, -6m, 0m, 0m, 0m],
-            [SetupParameter.FrontTyrePressurePsi] = [0m, 0m, -5m, -2m, -2m, -6m, 2m],
-            [SetupParameter.RearTyrePressurePsi] = [-1m, 0m, -5m, -2m, -2m, -5m, 2m],
+            [SetupParameter.FrontBrakeDistributionPercent] = [6m, 0m, -2m, -6m, 0m, 0m, 0m],
         };
+
+    /// <summary>
+    /// Only parameters with an existing semantic direction remain in the engineering model.
+    /// New fields (fuel load, geometry, suspension stiffness, brake pressure and the four
+    /// independent tyre pressures) are deliberately reported as "未覆盖" instead of being
+    /// filled with invented coefficients.
+    /// </summary>
+    public static bool IsCovered(SetupParameter parameter) => Effects.ContainsKey(parameter);
 
     private static readonly IReadOnlyDictionary<SetupObjective, IReadOnlyDictionary<Metric, decimal>> ObjectiveWeights =
         new Dictionary<SetupObjective, IReadOnlyDictionary<Metric, decimal>>
@@ -168,7 +174,7 @@ public static class SetupModelEngine
             [SetupSymptom.EntryOversteer] = Bias(
                 (SetupParameter.OffThrottleDifferential, 0.5m),
                 (SetupParameter.RearAntiRollBar, -0.45m),
-                (SetupParameter.BrakeBiasPercent, 0.2m),
+                (SetupParameter.FrontBrakeDistributionPercent, 0.2m),
                 (SetupParameter.FrontWing, 0.15m)),
             [SetupSymptom.ExitOversteer] = Bias(
                 (SetupParameter.OnThrottleDifferential, 0.5m),
@@ -176,8 +182,7 @@ public static class SetupModelEngine
                 (SetupParameter.RearWing, 0.3m),
                 (SetupParameter.RearRideHeight, 0.15m)),
             [SetupSymptom.BrakeLockup] = Bias(
-                (SetupParameter.BrakeBiasPercent, -0.35m),
-                (SetupParameter.FrontTyrePressurePsi, 0.15m)),
+                (SetupParameter.FrontBrakeDistributionPercent, -0.35m)),
             [SetupSymptom.KerbBounce] = Bias(
                 (SetupParameter.FrontRideHeight, 0.35m),
                 (SetupParameter.RearRideHeight, 0.35m),
@@ -187,8 +192,6 @@ public static class SetupModelEngine
                 (SetupParameter.FrontWing, -0.5m),
                 (SetupParameter.RearWing, -0.5m)),
             [SetupSymptom.TyreOverheating] = Bias(
-                (SetupParameter.FrontTyrePressurePsi, -0.25m),
-                (SetupParameter.RearTyrePressurePsi, -0.25m),
                 (SetupParameter.FrontAntiRollBar, -0.15m),
                 (SetupParameter.RearAntiRollBar, -0.15m),
                 (SetupParameter.RearWing, -0.1m)),
@@ -253,8 +256,11 @@ public static class SetupModelEngine
         }).ToArray();
 
         var baseScore = RegularizedScore(catalog, values, input.IsWet, weights);
-        var rawSensitivities = catalog.Parameters.Select(definition =>
-            Sensitivity(catalog, values, definition, input.IsWet, weights, baseScore)).ToArray();
+        var rawSensitivities = catalog.Parameters
+            .Where(definition => IsCovered(definition.Parameter))
+            .Select(definition =>
+                Sensitivity(catalog, values, definition, input.IsWet, weights, baseScore))
+            .ToArray();
         var maximumInfluence = rawSensitivities.Length == 0
             ? 0m
             : rawSensitivities.Max(item => item.Delta);
@@ -274,8 +280,9 @@ public static class SetupModelEngine
             var actions = BuildDiagnosisActions(symptom, catalog, input, values, preferred);
             var applied = actions.Count(action => action.Applied);
             var blocked = actions.Count(action => action.BlockedByLock);
+            var coveredCount = catalog.Parameters.Count(definition => IsCovered(definition.Parameter));
             var conclusion = actions.Length == 0
-                ? "当前 11 项目录中没有可针对该症状调整的模型方向。"
+                ? $"当前 {catalog.Parameters.Count} 项目录中没有可针对该症状调整的模型方向。"
                 : applied > 0
                     ? $"模型采用 {applied} 项方向调整；其余项目受锁定、目录步进或综合取舍影响而保持。"
                     : blocked > 0
@@ -288,9 +295,9 @@ public static class SetupModelEngine
                 conclusion,
                 actions,
                 [
-                    "只使用当前 11 项参数，不包含前/后倾角、束角或四轮独立胎压。",
+                    $"模型仅覆盖 {coveredCount} 项与旧方向同义的参数；载油量、四轮定位、前后悬挂、刹车压力和四轮胎压共 {catalog.Parameters.Count - coveredCount} 项未覆盖。",
                     "症状权重只影响模型搜索，仍受目录步进、范围与锁定约束。",
-                    "轮胎过热只能按前/后轴整体调整，不能定位单轮。",
+                    "轮胎过热只能通过已覆盖的尾翼与防倾杆方向做间接权衡，不能定位或调整单个轮胎的胎压。",
                     "症状与前后变化均需通过实际练习验证，不是车辆物理或成绩保证。",
                     .. input.CurrentValues is null
                         ? ["未提供完整当前调教，方向以模型中性种子值为起点，不是车辆实际基线。"]
@@ -299,9 +306,11 @@ public static class SetupModelEngine
                 0.5m);
         }).ToArray();
 
-        var reasons = catalog.Parameters.ToDictionary(
-            definition => definition.Parameter,
-            definition => BuildReason(definition, seeds: SeedValue(definition, input.IsWet), values[definition.Parameter], objective, symptoms));
+        var reasons = catalog.Parameters
+            .Where(definition => IsCovered(definition.Parameter))
+            .ToDictionary(
+                definition => definition.Parameter,
+                definition => BuildReason(definition, seeds: SeedValue(definition, input.IsWet), values[definition.Parameter], objective, symptoms));
 
         return new SetupModelResult(
             objective,
@@ -436,6 +445,11 @@ public static class SetupModelEngine
             var changed = false;
             foreach (var definition in catalog.Parameters)
             {
+                if (!IsCovered(definition.Parameter))
+                {
+                    continue;
+                }
+
                 if (locks.ContainsKey(definition.Parameter))
                 {
                     continue;
@@ -491,6 +505,11 @@ public static class SetupModelEngine
         var score = RegularizedScore(catalog, values, isWet, weights);
         foreach (var definition in catalog.Parameters)
         {
+            if (!IsCovered(definition.Parameter))
+            {
+                continue;
+            }
+
             if (!bias.TryGetValue(definition.Parameter, out var amount) || amount == 0m)
             {
                 continue;
@@ -511,6 +530,11 @@ public static class SetupModelEngine
         var score = ObjectiveScore(Measure(catalog, values, isWet), weights);
         foreach (var definition in catalog.Parameters)
         {
+            if (!IsCovered(definition.Parameter))
+            {
+                continue;
+            }
+
             var halfRange = (definition.Maximum - definition.Minimum) / 2m;
             var deviation = halfRange == 0m
                 ? 0m
@@ -529,6 +553,11 @@ public static class SetupModelEngine
         var metrics = MetricOrder.ToDictionary(metric => metric, _ => 50m);
         foreach (var definition in catalog.Parameters)
         {
+            if (!IsCovered(definition.Parameter))
+            {
+                continue;
+            }
+
             var effects = Effects[definition.Parameter];
             var normalized = Normalize(definition, values[definition.Parameter]);
             for (var index = 0; index < MetricOrder.Length; index++)
@@ -537,15 +566,8 @@ public static class SetupModelEngine
             }
         }
 
-        var brake = values[SetupParameter.BrakeBiasPercent];
+        var brake = values[SetupParameter.FrontBrakeDistributionPercent];
         metrics[Metric.BrakingStability] -= 1.2m * Math.Abs(brake - 56m);
-
-        var pressureAnchor = isWet ? 22.3m : 22.8m;
-        var pressureDeviation =
-            Math.Abs(values[SetupParameter.FrontTyrePressurePsi] - pressureAnchor) +
-            Math.Abs(values[SetupParameter.RearTyrePressurePsi] - pressureAnchor);
-        metrics[Metric.Traction] -= 2.2m * pressureDeviation;
-        metrics[Metric.TyreThermalControl] -= 1.6m * pressureDeviation;
 
         return metrics.ToDictionary(
             item => item.Key,
@@ -678,9 +700,7 @@ public static class SetupModelEngine
     {
         return definition.Parameter switch
         {
-            SetupParameter.BrakeBiasPercent => Snap(definition, 56m),
-            SetupParameter.FrontTyrePressurePsi or SetupParameter.RearTyrePressurePsi =>
-                Snap(definition, isWet ? 22.3m : 22.8m),
+            SetupParameter.FrontBrakeDistributionPercent => Snap(definition, 56m),
             _ => Snap(definition, (definition.Maximum + definition.Minimum) / 2m),
         };
     }

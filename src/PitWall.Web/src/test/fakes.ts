@@ -13,6 +13,7 @@ import type {
   DisclaimerDto,
   DriverPreferenceDto,
   DriverProfileDto,
+  GameTitle,
   GenerateSetupRequest,
   GenerateStrategyRequest,
   PerformanceSnapshotDto,
@@ -42,6 +43,14 @@ import type {
   UpdateSettingsRequest,
 } from "../api/contracts";
 import { DisclaimerCatalogFixture } from "./fixtures";
+import { makeTrackCatalog } from "./trackCatalogFixture";
+import type { TrackCatalogDto } from "../api/contracts";
+import {
+  coveredParameters,
+  makeSetupCatalog,
+  UNIFIED_CATALOG_VERSION,
+  UNIFIED_MODEL_VERSION,
+} from "./setupCatalogFixture";
 
 const setupSymptomNames: Record<string, string> = {
   LowSpeedUndersteer: "低速推头",
@@ -121,6 +130,7 @@ export class FakePitWallApi {
     notes: [],
   };
   racePlanEvaluateCreatesVersion = true;
+  aiChatGate: Promise<void> | null = null;
   aiStatus: AiStatusDto = {
     mode: "Unconnected",
     baseUrl: null,
@@ -171,6 +181,7 @@ export class FakePitWallApi {
   readonly requests: RecordedRequest[] = [];
   readonly fetch: ReturnType<typeof vi.fn>;
   forceConfirmError: { status: number; body: unknown } | null = null;
+  trackCatalogBuilder: ((game: GameTitle) => TrackCatalogDto) | null = null;
 
   constructor(options: { isHost?: boolean; confirmed?: boolean } = {}) {
     const isHost = options.isHost ?? true;
@@ -275,6 +286,11 @@ export class FakePitWallApi {
         return problem(428, "DISCLAIMER_NOT_CONFIRMED", "需要先确认。", "请确认。");
       }
       return json(this.settings);
+    }
+    if (path.startsWith("/api/v1/tracks/catalog?") && method === "GET") {
+      const url = new URL(path, "http://pitwall.local");
+      const game = (url.searchParams.get("game") ?? "F1_25") as GameTitle;
+      return json(this.trackCatalogBuilder ? this.trackCatalogBuilder(game) : makeTrackCatalog(game));
     }
     if (path === "/api/v1/host/settings" && method === "PUT") {
       this.requireCsrf(headers);
@@ -420,12 +436,30 @@ export class FakePitWallApi {
         ? this.setups.filter((item) => item.setupId === request.setupId)
         : [];
       const versionNumber = isSave ? chain.length + 1 : 0;
-      const frontFormula = 25;
-      const lockedFront = request.lockedValues.FrontWing;
-      const recommendedFront = lockedFront ?? frontFormula;
       const currentFront = request.currentValues?.FrontWing ?? null;
       const objective = request.objective ??
         (request.isWet ? "WetStability" : request.orientation === "Qualifying" ? "QualifyingPace" : "RaceBalance");
+      const baseRecommendations: Record<string, number> = {
+        FrontWing: 25,
+        RearWing: 25,
+        OnThrottleDifferential: 75,
+        OffThrottleDifferential: 75,
+        FrontAntiRollBar: 11,
+        RearAntiRollBar: 11,
+        FrontRideHeight: 40,
+        RearRideHeight: 40,
+        FrontBrakeDistributionPercent: 56,
+      };
+      const catalog = makeSetupCatalog(request.game);
+      const recommendations = new Map<string, number>();
+      for (const parameter of catalog.parameters) {
+        const base = baseRecommendations[parameter.parameter];
+        const locked = request.lockedValues[parameter.parameter];
+        if (coveredParameters.has(parameter.parameter) && base !== undefined) {
+          recommendations.set(parameter.parameter, locked ?? base);
+        }
+      }
+      const recommendedFront = recommendations.get("FrontWing") ?? 25;
       const version: SetupVersionDto = {
         id: isSave ? `setup-version-${this.setups.length + 1}` : "preview-1",
         setupId: isSave ? request.setupId ?? `setup-${this.setups.length + 1}` : "setup-preview",
@@ -438,29 +472,51 @@ export class FakePitWallApi {
         isWet: request.isWet,
         samePerformance: request.samePerformance,
         performanceSnapshotId: request.performanceSnapshotId,
-        catalogVersion: "f1_25-setup-baseline/1",
+        catalogVersion: UNIFIED_CATALOG_VERSION,
         inputFingerprint: "test-fingerprint",
-        suggestions: [
-          {
-            parameter: "FrontWing",
-            name: "前翼",
-            value: lockedFront ?? frontFormula,
-            low: lockedFront ?? frontFormula,
-            high: lockedFront ?? frontFormula,
+        suggestions: catalog.parameters.map((parameter) => {
+          const base = baseRecommendations[parameter.parameter];
+          const lockedValue = request.lockedValues[parameter.parameter];
+          if (!coveredParameters.has(parameter.parameter) || base === undefined) {
+            return {
+              parameter: parameter.parameter,
+              name: parameter.name,
+              value: null,
+              low: null,
+              high: null,
+              confidence: null,
+              locked: lockedValue !== undefined,
+              wouldHaveBeen: null,
+              reason: `当前模型没有“${parameter.name}”的调校依据，手动生成不给出推荐值，标记为未覆盖。`,
+              tradeoff: parameter.tradeoff,
+              source: "未覆盖 · 无模型依据",
+            };
+          }
+
+          const value = lockedValue ?? base;
+          const wouldHaveBeen = lockedValue !== undefined && lockedValue !== base ? base : null;
+          return {
+            parameter: parameter.parameter,
+            name: parameter.name,
+            value,
+            low: value,
+            high: value,
             confidence: 0.8,
-            locked: lockedFront !== undefined,
-            wouldHaveBeen: lockedFront !== undefined ? frontFormula : null,
-            reason: lockedFront !== undefined ? "前翼已锁定，未采用变更。" : "前翼影响前轴下压力。",
-            tradeoff: "角度过大会增加阻力。",
-            source: "推算 · f1_25-setup-baseline/1",
-          },
-        ],
+            locked: lockedValue !== undefined,
+            wouldHaveBeen,
+            reason: lockedValue !== undefined
+              ? `${parameter.name}已锁定，未采用变更。`
+              : `${parameter.name}影响车辆平衡。`,
+            tradeoff: parameter.tradeoff,
+            source: `推算 · ${UNIFIED_CATALOG_VERSION} · ${UNIFIED_MODEL_VERSION}`,
+          };
+        }),
         tradeoffSummary: "整体平衡取舍。",
         confidenceNote: "置信度受依据完整度影响。",
         disclaimer: "辅助估算，不保证游戏内效果。",
         missingBasis: [],
         analysis: {
-          modelVersion: "setup-model/1",
+          modelVersion: UNIFIED_MODEL_VERSION,
           objective,
           objectiveSource: request.objective ? "用户选择" : "自动推导",
           metrics: [
@@ -477,7 +533,7 @@ export class FakePitWallApi {
           sensitivities: [
             {
               parameter: "FrontWing",
-              name: "前翼",
+              name: "前翼气动设置",
               influence: 1,
               direction: "提高更有利",
               note: "相对模型综合分的一个步进敏感度；不是圈速秒数。",
@@ -491,7 +547,7 @@ export class FakePitWallApi {
             actions: [
               {
                 parameter: "FrontWing",
-                name: "前翼",
+                name: "前翼气动设置",
                 direction: "提高",
                 fromValue: currentFront,
                 toValue: recommendedFront,
@@ -500,7 +556,7 @@ export class FakePitWallApi {
                 note: `模型综合权衡后从 ${currentFront ?? "模型中性种子"} 调整为 ${recommendedFront}。`,
               },
             ],
-            limitations: ["只使用当前 11 项目录参数。"],
+            limitations: ["模型仅覆盖 9 项与旧方向同义的参数；其余 12 项未覆盖。"],
             confidence: 0.75,
           })),
           calibrationSampleIds: [],
@@ -511,6 +567,11 @@ export class FakePitWallApi {
       };
       if (isSave) this.setups.push(version);
       return json(version);
+    }
+    if (path.startsWith("/api/v1/setups/catalog?") && method === "GET") {
+      const url = new URL(path, "http://pitwall.local");
+      const game = (url.searchParams.get("game") ?? "F1_25") as GenerateSetupRequest["game"];
+      return json(makeSetupCatalog(game));
     }
     if (path.startsWith("/api/v1/setups?") && method === "GET") {
       const url = new URL(path, "http://pitwall.local");
@@ -553,7 +614,11 @@ export class FakePitWallApi {
           orientation: source.orientation,
           objective: source.analysis?.objective ??
             (source.isWet ? "WetStability" : source.orientation === "Qualifying" ? "QualifyingPace" : "RaceBalance"),
-          values: Object.fromEntries(source.suggestions.map((item) => [item.parameter, item.value])),
+          values: Object.fromEntries(
+            source.suggestions
+              .filter((item): item is typeof item & { value: number } => item.value !== null)
+              .map((item) => [item.parameter, item.value]),
+          ),
         },
         weather: request.weather,
         airTemperatureC: request.airTemperatureC,
@@ -1014,6 +1079,9 @@ export class FakePitWallApi {
       if (this.chatError) {
         return problem(this.chatError.status, this.chatError.code, this.chatError.message, this.chatError.nextAction);
       }
+      if (this.aiChatGate) {
+        await this.aiChatGate;
+      }
       const request = body as AiChatRequest;
       return json({
         ...this.aiChatResponse,
@@ -1270,7 +1338,7 @@ export function makeBootstrap(options: { isHost: boolean; confirmed: boolean }):
     },
     productName: "PitWall · F1 工程师台",
     subtitle: "F1 工程师台",
-    appVersion: "1.0.1",
+    appVersion: "1.1.0",
     hasProductionBrandAssets: true,
     telemetryGames: makeTelemetrySupport(),
   };

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiRequestError } from "../api/client";
-import type { GenerateStrategyRequest, LearnedDegradationRateDto } from "../api/contracts";
+import type { GameTitle, GenerateStrategyRequest, LearnedDegradationRateDto } from "../api/contracts";
 import {
   useBootstrap,
   useClearManualRate,
@@ -39,21 +39,23 @@ function scopeSummary(scope: LearnedDegradationRateDto): string {
 
 export function RatePanel({
   csrfToken,
+  game,
   trackName,
   raceLength,
   isWet,
 }: {
   csrfToken: string;
+  game: GameTitle;
   trackName: string;
   raceLength: GenerateStrategyRequest["raceLength"];
   isWet: boolean;
 }) {
   const bootstrap = useBootstrap();
   const isHost = bootstrap.data?.isHost === true;
-  const ratesQuery = useTrackRates("F1_25", trackName);
-  const saveManual = useSaveManualRate(csrfToken, "F1_25", trackName);
-  const clearManual = useClearManualRate(csrfToken, "F1_25", trackName);
-  const recompute = useRecomputeRates(csrfToken, "F1_25", trackName);
+  const ratesQuery = useTrackRates(game, trackName);
+  const saveManual = useSaveManualRate(csrfToken, game, trackName);
+  const clearManual = useClearManualRate(csrfToken, game, trackName);
+  const recompute = useRecomputeRates(csrfToken, game, trackName);
   const [seconds, setSeconds] = useState("");
   const [low, setLow] = useState("");
   const [high, setHigh] = useState("");
@@ -136,7 +138,7 @@ export function RatePanel({
     setActionError(null);
     saveManual.mutate(
       {
-        game: "F1_25",
+        game,
         trackName,
         revision: data.revision,
         secondsPerLap: parsed[0],
@@ -158,7 +160,7 @@ export function RatePanel({
     setMessage(null);
     setActionError(null);
     clearManual.mutate(
-      { game: "F1_25", trackName, revision: data.revision },
+      { game, trackName, revision: data.revision },
       {
         onSuccess: () => setMessage("已清除赛道手动倍率；当前由自动范围或“暂无可靠数据”接管。"),
         onError: (error) => setActionError(messageOf(error) ?? "清除未完成，请重试。"),
@@ -170,7 +172,7 @@ export function RatePanel({
     setMessage(null);
     setActionError(null);
     recompute.mutate(
-      { game: "F1_25", trackName },
+      { game, trackName },
       {
         onSuccess: (result) =>
           setMessage(

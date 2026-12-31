@@ -8,37 +8,45 @@ describe("确认后的外壳与设置", () => {
     new FakePitWallApi({ isHost: true, confirmed: true });
     renderApp("/");
 
-    expect(await screen.findByRole("heading", { level: 1, name: "驾驶台" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "总览" })).toBeVisible();
     const nav = screen.getByRole("navigation", { name: "主导航" });
-    expect(within(nav).getByRole("link", { name: "驾驶台" })).toHaveAttribute("aria-current", "page");
-    expect(within(nav).getByRole("link", { name: "备战" })).toBeInTheDocument();
-    expect(within(nav).getByRole("link", { name: "历史" })).toBeInTheDocument();
-    expect(within(nav).getByRole("link", { name: "我的驾驶" })).toBeInTheDocument();
-    expect(within(nav).getByRole("link", { name: "车库" })).toBeInTheDocument();
+    const navLinks = within(nav).getAllByRole("link");
+    expect(navLinks).toHaveLength(7);
+    expect(navLinks.map((link) => link.getAttribute("aria-label"))).toEqual([
+      "总览",
+      "调教",
+      "赛道",
+      "计划",
+      "实时",
+      "数据",
+      "声明与帮助",
+    ]);
+    expect(within(nav).getByRole("link", { name: "总览" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByText("非官方粉丝工具 · DeepSeek Harness 辅助生成")).toBeVisible();
-    expect(screen.getByRole("link", { name: "免责声明" })).toHaveAttribute("href", "/settings?section=about");
-    expect(screen.getAllByText("未开始接收").length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "免责声明" })).toHaveAttribute("href", "/help");
+    expect(screen.getAllByText("已停止").length).toBeGreaterThan(0);
     expect(screen.getByRole("complementary", { name: "工程师面板" })).toBeInTheDocument();
     expect(screen.getByText("未连接 AI")).toBeVisible();
     expect(screen.getByText("内置算法继续工作")).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 
-  it("远程关于页只读完整声明且隐藏主机设置分区", async () => {
+  it("远程关于页进入声明与帮助，只读完整声明且隐藏主机设置分区", async () => {
     new FakePitWallApi({ isHost: false, confirmed: true });
     renderApp("/settings?section=about");
 
+    expect(await screen.findByRole("heading", { level: 1, name: "声明与帮助" })).toBeVisible();
     expect(await screen.findByText("PitWall 使用与免责声明")).toBeVisible();
     expect(screen.getByText(/7\. 数据与责任/)).toBeVisible();
     expect(screen.queryByRole("link", { name: "游戏与连接" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "AI 模型" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "关于与免责声明" })).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("heading", { name: "主机设置入口" })).not.toBeInTheDocument();
     expect(screen.queryByText(/DEV.*开发占位/)).not.toBeInTheDocument();
   });
 
   it("主机设置保存采用 revision，成功后更新界面", async () => {
     const api = new FakePitWallApi({ isHost: true, confirmed: true });
-    const { user } = renderApp("/settings?section=connection");
+    const { user } = renderApp("/data?section=connection");
 
     const game = await screen.findByLabelText("默认游戏");
     await user.selectOptions(game, "F1_24");
@@ -67,7 +75,7 @@ describe("确认后的外壳与设置", () => {
 
   it("主机可手动修改网页与游戏数据端口，并保存后请求重启本机服务", async () => {
     const api = new FakePitWallApi({ isHost: true, confirmed: true });
-    const { user } = renderApp("/settings?section=connection");
+    const { user } = renderApp("/data?section=connection");
 
     const webPort = await screen.findByLabelText("网页访问端口（TCP）");
     const telemetryPort = screen.getByLabelText("游戏数据端口（UDP）");
@@ -94,7 +102,7 @@ describe("确认后的外壳与设置", () => {
     ).toBe(true);
   });
 
-  it("本地方案在顶栏、游戏通道、驾驶台和设置中同源显示且不伪装成实时连接", async () => {
+  it("本地方案在顶栏、游戏通道、总览和数据设置中同源显示且不伪装成实时连接", async () => {
     const api = new FakePitWallApi({ isHost: true, confirmed: true });
     api.telemetry = {
       ...api.telemetry,
@@ -105,16 +113,16 @@ describe("确认后的外壳与设置", () => {
     };
     const { user } = renderApp("/");
 
-    expect(await screen.findByText("F1 24 · 本地方案 · 未启用实时遥测")).toBeVisible();
-    expect(screen.getAllByText("F1 24 · 本地方案").length).toBeGreaterThan(0);
+    expect(await screen.findByRole("heading", { level: 1, name: "总览" })).toBeVisible();
+    expect((await screen.findAllByText("F1 24 · 本地方案")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("该游戏未启用实时遥测").length).toBeGreaterThan(0);
     expect(screen.getByText(/游戏通道/)).toBeInTheDocument();
-    expect(screen.getAllByText("本地方案 · 未启用实时遥测").length).toBeGreaterThan(0);
-    expect(screen.queryByText("正常接收")).not.toBeInTheDocument();
-    expect(screen.queryByText("等待数据")).not.toBeInTheDocument();
-    expect(screen.getByText(/不会作为有效遥测解析/)).toBeVisible();
+    expect(screen.queryByText("接收中")).not.toBeInTheDocument();
+    expect(screen.queryByText("监听等待")).not.toBeInTheDocument();
+    expect(screen.getAllByText(/不会作为有效遥测解析/).length).toBeGreaterThan(0);
     expect(api.telemetry.game).toBe("F1_24");
 
-    await user.click(screen.getByRole("link", { name: "设置" }));
+    await user.click(screen.getByRole("link", { name: "数据" }));
     const select = await screen.findByLabelText("默认游戏");
     expect(within(select).getByRole("option", { name: "F1 25 · 实时遥测" })).toBeInTheDocument();
     expect(within(select).getByRole("option", { name: "F1 24 · 本地方案" })).toBeInTheDocument();
@@ -134,14 +142,14 @@ describe("确认后的外壳与设置", () => {
     renderApp("/");
 
     expect((await screen.findAllByText("F1 23 · 实时遥测")).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("正常接收").length).toBeGreaterThan(0);
-    expect(screen.queryByText("本地方案 · 未启用实时遥测")).not.toBeInTheDocument();
+    expect(screen.getAllByText("接收中").length).toBeGreaterThan(0);
+    expect(screen.queryByText("该游戏未启用实时遥测")).not.toBeInTheDocument();
     expect(api.bootstrap.telemetryGames.find((item) => item.game === "F1_24")?.liveTelemetryEnabled).toBe(false);
   });
 
   it("主机数据与备份页显示占用明细、打开目录操作与手动备份恢复步骤", async () => {
     const api = new FakePitWallApi({ isHost: true, confirmed: true });
-    const { user } = renderApp("/settings?section=data");
+    const { user } = renderApp("/data?section=backup");
 
     expect(await screen.findByRole("heading", { name: "数据与备份" })).toBeVisible();
     expect(await screen.findByText("C:\\PitWall\\data")).toBeVisible();
@@ -166,13 +174,13 @@ describe("确认后的外壳与设置", () => {
     ).toBe(true);
   });
 
-  it("主机可从驾驶台开始和停止接收，状态来自服务端并标明测试源", async () => {
+  it("主机可从实时页开始和停止接收，状态来自服务端并标明测试源", async () => {
     const api = new FakePitWallApi({ isHost: true, confirmed: true });
-    const { user } = renderApp("/");
+    const { user } = renderApp("/live");
 
     await user.click(await screen.findByRole("button", { name: "开始接收" }));
     expect(await screen.findByRole("button", { name: "停止接收" })).toBeVisible();
-    expect(screen.getAllByText("等待数据").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("监听等待").length).toBeGreaterThan(0);
     expect(screen.getByText(/测试源数据/)).toBeVisible();
     const start = api.requests.find((request) => request.path.endsWith("/telemetry/start"));
     expect(start?.headers.get("X-PitWall-CSRF")).toBe("test-csrf");
@@ -212,7 +220,7 @@ describe("确认后的外壳与设置", () => {
         safetyCarStatus: 0,
       },
     };
-    const { user } = renderApp("/");
+    const { user } = renderApp("/live");
 
     await user.click(await screen.findByRole("button", { name: "停止接收" }));
     const confirm = await screen.findByRole("alertdialog", { name: "确认停止接收" });

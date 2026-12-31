@@ -52,15 +52,39 @@ public sealed record GenerateSetupRequest(
 public sealed record SetupSuggestionDto(
     string Parameter,
     string Name,
-    decimal Value,
-    decimal Low,
-    decimal High,
-    decimal Confidence,
+    decimal? Value,
+    decimal? Low,
+    decimal? High,
+    decimal? Confidence,
     bool Locked,
     decimal? WouldHaveBeen,
     string Reason,
     string Tradeoff,
     string Source);
+
+public sealed record SetupCatalogParameterDto(
+    string Parameter,
+    string Group,
+    string Name,
+    string Unit,
+    int Decimals,
+    decimal Minimum,
+    decimal Maximum,
+    decimal Step,
+    string? MinimumLabel,
+    string? MaximumLabel,
+    string Direction,
+    string Reason,
+    string Tradeoff,
+    bool StepsVerified,
+    string StepSource);
+
+public sealed record SetupCatalogDto(
+    GameTitle Game,
+    string Version,
+    bool StepsVerified,
+    string VerificationNote,
+    IReadOnlyList<SetupCatalogParameterDto> Parameters);
 
 public sealed record SetupVersionDto(
     string Id,

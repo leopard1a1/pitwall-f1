@@ -1,21 +1,14 @@
 import { useState } from "react";
 import { ApiRequestError } from "../api/client";
-import type { StrategyVersionDto } from "../api/contracts";
+import type { GameTitle, StrategyVersionDto } from "../api/contracts";
 import {
   useCopyStrategy,
   useDeleteStrategyVersion,
   useStrategyHistory,
 } from "../api/queries";
 import styles from "./GaragePanels.module.css";
-
-const trackOptions = [
-  "巴林国际赛道",
-  "上海国际赛车场",
-  "银石",
-  "蒙扎",
-  "新加坡滨海湾",
-  "未收录测试赛道",
-];
+import { useTrackContext } from "../state/trackContext";
+import { TrackSelector } from "../ui/TrackSelector";
 
 function shortId(id: string): string {
   return id.length > 12 ? `${id.slice(0, 4)}…${id.slice(-6)}` : id;
@@ -42,14 +35,17 @@ function raceLabel(version: StrategyVersionDto): string {
 export function StrategyLibraryPanel({
   isHost,
   csrfToken,
+  game,
 }: {
   isHost: boolean;
   csrfToken: string;
+  game: GameTitle;
 }) {
-  const [trackName, setTrackName] = useState("巴林国际赛道");
-  const query = useStrategyHistory("F1_25", trackName);
-  const copy = useCopyStrategy(csrfToken, "F1_25", trackName);
-  const remove = useDeleteStrategyVersion(csrfToken, "F1_25", trackName);
+  const trackContext = useTrackContext(game);
+  const trackName = trackContext.trackName ?? "";
+  const query = useStrategyHistory(game, trackName);
+  const copy = useCopyStrategy(csrfToken, game, trackName);
+  const remove = useDeleteStrategyVersion(csrfToken, game, trackName);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const versions = query.data?.versions ?? [];
@@ -102,22 +98,19 @@ export function StrategyLibraryPanel({
             删除仅主机可执行且需页内确认，最新版本受保护。历史版本不会被原地覆盖。
           </p>
         </div>
-        <label htmlFor="strategy-library-track" className={styles.trackSelect}>
-          赛道
-          <select
-            id="strategy-library-track"
-            value={trackName}
-            onChange={(event) => {
-              setTrackName(event.target.value);
-              setConfirmingId(null);
-              setNotice(null);
-            }}
-          >
-            {trackOptions.map((track) => (
-              <option key={track}>{track}</option>
-            ))}
-          </select>
-        </label>
+        <TrackSelector
+          id="strategy-library-track"
+          game={game}
+          trackName={trackContext.trackName}
+          tracks={trackContext.tracks}
+          label="赛道"
+          labelClassName={styles.trackSelect}
+          onChange={(next) => {
+            trackContext.setTrackName(next);
+            setConfirmingId(null);
+            setNotice(null);
+          }}
+        />
       </div>
       {!isHost && (
         <p className={styles.hint}>当前设备只读：可复制为新方案，不能删除旧版本（仅主机）。</p>
@@ -140,7 +133,7 @@ export function StrategyLibraryPanel({
       )}
       {!query.isLoading && versions.length === 0 && (
         <p className={styles.hint}>
-          该赛道还没有保存的策略版本。请到“备战 → 比赛策略与主/备选”生成并保存。
+          该赛道还没有保存的策略版本。请到“计划 → 比赛策略与主/备选”生成并保存。
         </p>
       )}
       {versions.length > 0 && (

@@ -8,6 +8,7 @@ import type {
 } from "../api/contracts";
 import { FakePitWallApi } from "./fakes";
 import { renderApp } from "./renderApp";
+import { UNIFIED_CATALOG_VERSION, UNIFIED_MODEL_VERSION } from "./setupCatalogFixture";
 
 const stoppedSession: SessionHistoryItemDto = {
   id: "session-stopped",
@@ -94,21 +95,21 @@ function snapshotFixture(): SessionEmbeddedSnapshotDto {
       isWet: false,
       samePerformance: "Disabled",
       performanceSnapshotId: "perf-1",
-      catalogVersion: "f1_25-setup-baseline/1",
+      catalogVersion: UNIFIED_CATALOG_VERSION,
       inputFingerprint: "setup-fingerprint",
       suggestions: [
         {
           parameter: "FrontWing",
-          name: "前翼",
+          name: "前翼气动设置",
           value: 25,
           low: 20,
           high: 30,
           confidence: 0.8,
           locked: true,
           wouldHaveBeen: 22,
-          reason: "前翼已锁定，未采用变更。",
+          reason: "前翼气动设置已锁定，未采用变更。",
           tradeoff: "角度过大会增加阻力。",
-          source: "推算 · f1_25-setup-baseline/1",
+          source: `推算 · ${UNIFIED_CATALOG_VERSION} · ${UNIFIED_MODEL_VERSION}`,
         },
       ],
       tradeoffSummary: "整体平衡取舍。",
@@ -303,7 +304,7 @@ describe("历史与单场复盘", () => {
     expect(within(detail).getByText(/锁定分项：底盘/)).toBeVisible();
     expect(within(detail).getByText(/缺失分项保持未知，不补造数值/)).toBeVisible();
     expect(within(detail).getByRole("heading", { name: /内嵌调教副本 v1/ })).toBeVisible();
-    expect(within(detail).getByRole("list", { name: "内嵌调教副本" })).toHaveTextContent("前翼：25（已锁定）（引擎原本 22）");
+    expect(within(detail).getByRole("list", { name: "内嵌调教副本" })).toHaveTextContent("前翼气动设置：25（已锁定）（引擎原本 22）");
     expect(within(detail).getByRole("heading", { name: /内嵌策略副本 v1/ })).toBeVisible();
     expect(within(detail).getByText(/主方案：1 停 · 预计 1815\.0 秒/)).toBeVisible();
     expect(within(detail).getByText(/倍率：暂无可靠数据/)).toBeVisible();

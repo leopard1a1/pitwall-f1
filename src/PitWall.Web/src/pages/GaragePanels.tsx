@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { ApiRequestError } from "../api/client";
-import type { CreatePerformanceSnapshotRequest, PerformanceSnapshotDto } from "../api/contracts";
+import type { CreatePerformanceSnapshotRequest, GameTitle, PerformanceSnapshotDto } from "../api/contracts";
 import {
   useCopySetup,
   useDeleteSetupVersion,
@@ -9,6 +10,8 @@ import {
   useSetupHistory,
 } from "../api/queries";
 import styles from "./GaragePanels.module.css";
+import { useTrackContext } from "../state/trackContext";
+import { TrackSelector } from "../ui/TrackSelector";
 
 function optionalNumber(value: string): number | null {
   const trimmed = value.trim();
@@ -26,7 +29,7 @@ function shortId(id: string): string {
   return id.length > 12 ? `${id.slice(0, 4)}…${id.slice(-6)}` : id;
 }
 
-export function PerformancePanel({ csrfToken }: { csrfToken: string }) {
+export function PerformancePanel({ csrfToken, game }: { csrfToken: string; game: GameTitle }) {
   const [season, setSeason] = useState("2026");
   const [team, setTeam] = useState("");
   const [round, setRound] = useState("1");
@@ -36,8 +39,8 @@ export function PerformancePanel({ csrfToken }: { csrfToken: string }) {
   const [reliability, setReliability] = useState("");
   const [overall, setOverall] = useState("");
   const [locks, setLocks] = useState<Record<string, boolean>>({});
-  const query = usePerformanceHistory("F1_25", season.trim(), team.trim());
-  const save = useSavePerformance(csrfToken, "F1_25", season.trim(), team.trim());
+  const query = usePerformanceHistory(game, season.trim(), team.trim());
+  const save = useSavePerformance(csrfToken, game, season.trim(), team.trim());
   const history = query.data?.snapshots ?? [];
   const latest = history[history.length - 1];
   const errorMessage = messageOf(query.error ?? save.error);
@@ -59,7 +62,7 @@ export function PerformancePanel({ csrfToken }: { csrfToken: string }) {
     event.preventDefault();
     save.reset();
     const request: CreatePerformanceSnapshotRequest = {
-      game: "F1_25",
+      game,
       season: season.trim(),
       team: team.trim(),
       aerodynamics: optionalNumber(aero),
@@ -166,14 +169,17 @@ export function PerformancePanel({ csrfToken }: { csrfToken: string }) {
 export function SetupLibraryPanel({
   isHost,
   csrfToken,
+  game,
 }: {
   isHost: boolean;
   csrfToken: string;
+  game: GameTitle;
 }) {
-  const [trackName, setTrackName] = useState("巴林国际赛道");
-  const query = useSetupHistory("F1_25", trackName);
-  const copy = useCopySetup(csrfToken, "F1_25", trackName);
-  const remove = useDeleteSetupVersion(csrfToken, "F1_25", trackName);
+  const trackContext = useTrackContext(game);
+  const trackName = trackContext.trackName ?? "";
+  const query = useSetupHistory(game, trackName);
+  const copy = useCopySetup(csrfToken, game, trackName);
+  const remove = useDeleteSetupVersion(csrfToken, game, trackName);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const versions = query.data?.versions ?? [];
@@ -226,25 +232,19 @@ export function SetupLibraryPanel({
             删除仅主机可执行且需页内确认，最新版本受保护。历史版本不会被原地覆盖。
           </p>
         </div>
-        <label htmlFor="library-track" className={styles.trackSelect}>
-          赛道
-          <select
-            id="library-track"
-            value={trackName}
-            onChange={(event) => {
-              setTrackName(event.target.value);
-              setConfirmingId(null);
-              setNotice(null);
-            }}
-          >
-            <option>巴林国际赛道</option>
-            <option>上海国际赛车场</option>
-            <option>银石</option>
-            <option>蒙扎</option>
-            <option>新加坡滨海湾</option>
-            <option>未收录测试赛道</option>
-          </select>
-        </label>
+        <TrackSelector
+          id="library-track"
+          game={game}
+          trackName={trackContext.trackName}
+          tracks={trackContext.tracks}
+          label="赛道"
+          labelClassName={styles.trackSelect}
+          onChange={(next) => {
+            trackContext.setTrackName(next);
+            setConfirmingId(null);
+            setNotice(null);
+          }}
+        />
       </div>
       {!isHost && (
         <p className={styles.hint}>当前设备只读：可复制为新方案，不能删除旧版本（仅主机）。</p>
@@ -260,7 +260,9 @@ export function SetupLibraryPanel({
         <p className={styles.hint}>调教存储诊断：{diagnostics.join("；")}</p>
       )}
       {!query.isLoading && versions.length === 0 && (
-        <p className={styles.hint}>该赛道还没有保存的调教版本。请到“备战 → 调教生成与版本”生成并保存。</p>
+        <p className={styles.hint}>
+          该赛道还没有保存的调教版本。请到<Link to="/setup">“调教”</Link>生成并保存。
+        </p>
       )}
       {versions.length > 0 && (
         <div className={styles.tableWrap}>

@@ -17,7 +17,7 @@ public static class DisclaimerCatalog
     public const string ProductName = "PitWall · F1 工程师台";
     public const string ProductWordmark = "PITWALL";
     public const string Subtitle = "F1 工程师台";
-    public const string AppVersion = "1.0.1";
+    public const string AppVersion = "1.1.0";
 
     // Until a licensed copy of the old project's icon is supplied, no release may claim final branding.
     public const bool HasProductionBrandAssets = true;

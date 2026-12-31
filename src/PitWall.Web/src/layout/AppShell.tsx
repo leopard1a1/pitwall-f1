@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import type {
   BootstrapResponse,
   GameTelemetrySupportDto,
@@ -7,20 +7,21 @@ import type {
 } from "../api/contracts";
 import { useHostSettings, useTelemetryStatus } from "../api/queries";
 import { useUiStore } from "../state/uiStore";
+import { useTrackContext } from "../state/trackContext";
 import { LiveTelemetryBridge } from "../telemetry/LiveTelemetryBridge";
 import { emptyTelemetry, gameOptionLabel, gameSupport, weatherLabel } from "../telemetry/presentation";
 import { BrandMark } from "../ui/BrandMark";
 import { EngineerPanel } from "../ui/EngineerPanel";
 import { Icon, type IconName } from "../ui/Icon";
 import { TelemetryStatusPill } from "../ui/TelemetryStatusPill";
-import { DashboardPage } from "../pages/DashboardPage";
-import { GaragePage } from "../pages/GaragePage";
-import { HistoryPage } from "../pages/HistoryPage";
+import { DataPage } from "../pages/DataPage";
+import { HelpPage } from "../pages/HelpPage";
+import { LivePage } from "../pages/LivePage";
 import { NotFoundPage } from "../pages/NotFoundPage";
-import { PreparePage } from "../pages/PreparePage";
-import { ProfilePage } from "../pages/ProfilePage";
-import { RecordsPage } from "../pages/RecordsPage";
-import { SettingsPage } from "../pages/SettingsPage";
+import { OverviewPage } from "../pages/OverviewPage";
+import { PlanPage } from "../pages/PlanPage";
+import { SetupPage } from "../pages/SetupPage";
+import { TracksPage } from "../pages/TracksPage";
 import styles from "./AppShell.module.css";
 
 interface NavItem {
@@ -32,11 +33,13 @@ interface NavItem {
 }
 
 const primaryNav: NavItem[] = [
-  { to: "/", label: "驾驶台", shortLabel: "驾驶台", icon: "dashboard", end: true },
-  { to: "/prepare", label: "备战", shortLabel: "备战", icon: "prepare" },
-  { to: "/history", label: "历史", shortLabel: "历史", icon: "history" },
-  { to: "/profile", label: "我的驾驶", shortLabel: "驾驶", icon: "profile" },
-  { to: "/garage", label: "车库", shortLabel: "车库", icon: "garage" },
+  { to: "/", label: "总览", shortLabel: "总览", icon: "dashboard", end: true },
+  { to: "/setup", label: "调教", shortLabel: "调教", icon: "prepare" },
+  { to: "/tracks", label: "赛道", shortLabel: "赛道", icon: "track" },
+  { to: "/plan", label: "计划", shortLabel: "计划", icon: "strategy" },
+  { to: "/live", label: "实时", shortLabel: "实时", icon: "live" },
+  { to: "/data", label: "数据", shortLabel: "数据", icon: "data" },
+  { to: "/help", label: "声明与帮助", shortLabel: "帮助", icon: "help" },
 ];
 
 function Clock() {
@@ -56,16 +59,81 @@ function channelHint(
   telemetry: TelemetryStatusDto,
   support?: GameTelemetrySupportDto,
 ): string {
-  if (support && !support.liveTelemetryEnabled) return "本地方案 · 未启用实时遥测";
-  if (!telemetry.receiving) return "尚未开始接收";
+  if (support && !support.liveTelemetryEnabled) return "该游戏未启用实时遥测";
+  if (!telemetry.receiving) return "已停止 · 端口未监听";
   switch (telemetry.connectionState) {
     case "Connected":
-      return "正在接收游戏数据";
+      return `接收中 · 游戏 UDP ${telemetry.port || 20777}`;
     case "Interrupted":
-      return "超过 3 秒未收到有效数据";
+      return "数据中断 · 超过 3 秒未收到有效帧";
     default:
-      return "等待游戏发送 UDP 数据";
+      return "监听等待 · 端口已监听，尚无有效数据";
   }
+}
+
+function withQuery(path: string, params: URLSearchParams): string {
+  const query = params.toString();
+  return query ? `${path}?${query}` : path;
+}
+
+function PrepareRedirect() {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const view = params.get("view");
+  params.delete("view");
+  if (view === "setup") {
+    return <Navigate to={`${withQuery("/setup", params)}${location.hash}`} replace />;
+  }
+  if (view === "strategy") {
+    return <Navigate to={`${withQuery("/plan", params)}${location.hash}`} replace />;
+  }
+  params.set("view", "readiness");
+  return <Navigate to={`${withQuery("/plan", params)}${location.hash}`} replace />;
+}
+
+function SettingsRedirect({ isHost }: { isHost: boolean }) {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const section = params.get("section") ?? (isHost ? "connection" : "history");
+  params.delete("section");
+  params.delete("view");
+  if (section === "about") {
+    return <Navigate to={`${withQuery("/help", params)}${location.hash}`} replace />;
+  }
+  if (section === "connection" && isHost) {
+    params.set("section", "connection");
+    return <Navigate to={`${withQuery("/data", params)}${location.hash}`} replace />;
+  }
+  if (section === "ai" && isHost) {
+    params.set("section", "ai");
+    params.set("view", "model");
+    return <Navigate to={`${withQuery("/data", params)}${location.hash}`} replace />;
+  }
+  if (section === "voice" && isHost) {
+    params.set("section", "ai");
+    params.set("view", "voice");
+    return <Navigate to={`${withQuery("/data", params)}${location.hash}`} replace />;
+  }
+  if (section === "data" && isHost) {
+    params.set("section", "backup");
+    return <Navigate to={`${withQuery("/data", params)}${location.hash}`} replace />;
+  }
+  params.set("section", "records");
+  params.set("view", "history");
+  return <Navigate to={`${withQuery("/data", params)}${location.hash}`} replace />;
+}
+
+function RecordsRedirect({ view }: { view: "history" | "garage" | "profile" | "ai-records" }) {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  params.set("section", "records");
+  params.set("view", view);
+  return <Navigate to={`${withQuery("/data", params)}${location.hash}`} replace />;
+}
+
+function SimpleRedirect({ to }: { to: string }) {
+  const location = useLocation();
+  return <Navigate to={`${to}${location.search}${location.hash}`} replace />;
 }
 
 function NavContent({
@@ -89,6 +157,7 @@ function NavContent({
             to={item.to}
             end={item.end}
             title={item.label}
+            aria-label={item.label}
             className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
           >
             <Icon name={item.icon} size={19} />
@@ -110,16 +179,12 @@ function NavContent({
             <div className={styles.channelHint}>{channelHint(telemetry, support)}</div>
           </div>
           {isHost && (
-            <NavLink to="/records" className={styles.secondaryLink}>
+            <NavLink to="/data?section=records&view=ai-records" className={styles.secondaryLink}>
               <Icon name="data" size={17} />
               <span>记录</span>
             </NavLink>
           )}
-          <NavLink to="/settings" className={styles.secondaryLink}>
-            <Icon name="settings" size={17} />
-            <span>设置</span>
-          </NavLink>
-          <NavLink to="/settings?section=about" className={styles.textLink}>
+          <NavLink to="/help" className={styles.textLink}>
             免责声明
           </NavLink>
           <p className={styles.unofficial}>非官方粉丝工具 · DeepSeek Harness 辅助生成</p>
@@ -142,6 +207,7 @@ export function AppShell({ bootstrap }: { bootstrap: BootstrapResponse }) {
   const navigate = useNavigate();
   const telemetryQuery = useTelemetryStatus();
   const telemetry = telemetryQuery.data ?? emptyTelemetry();
+  const trackContext = useTrackContext(telemetry.game);
   const support = gameSupport(bootstrap.telemetryGames, telemetry.game);
   const session = telemetry.session;
   const settingsQuery = useHostSettings(bootstrap.isHost);
@@ -172,20 +238,6 @@ export function AppShell({ bootstrap }: { bootstrap: BootstrapResponse }) {
   const showEndBanner = completedRace !== null && dismissedEndSession !== (completedRace.sessionId ?? "unknown");
 
   useEffect(() => {
-    if (collapsed) {
-      return;
-    }
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        toggleEngineer();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [collapsed, toggleEngineer]);
-
-  useEffect(() => {
     if (!telemetryQuery.data) {
       return;
     }
@@ -207,12 +259,12 @@ export function AppShell({ bootstrap }: { bootstrap: BootstrapResponse }) {
     }
 
     observedRace.current.activeId = activeRaceId;
-    if (location.pathname === "/") {
+    if (location.pathname === "/live") {
       return;
     }
 
     if (autoSwitchEnabled) {
-      navigate("/");
+      navigate("/live");
       setStartPrompt(null);
       setAutoNotice("比赛开始，已自动切换到实时视图（仅页内导航；未弹全屏、未抢系统焦点）。");
     } else {
@@ -230,17 +282,32 @@ export function AppShell({ bootstrap }: { bootstrap: BootstrapResponse }) {
   ]);
 
   useEffect(() => {
-    if (location.pathname === "/") {
+    if (location.pathname === "/live") {
       setStartPrompt(null);
     }
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!location.hash) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      const target = document.getElementById(id);
+      if (target && typeof target.scrollIntoView === "function") {
+        target.scrollIntoView({ block: "start" });
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [location.pathname, location.hash]);
+
   const conditions =
     session?.airTemperatureC != null && session.trackTemperatureC != null
       ? `${weatherLabel(session.weather)} · ${session.airTemperatureC}°C / 赛道 ${session.trackTemperatureC}°C`
       : "待识别";
 
   return (
-    <div className={styles.shell}>
+    <div className={`${styles.shell} ${!collapsed ? styles.shellEngineerOpen : ""}`}>
       <a className="skip-link" href="#main-content">
         跳到主要内容
       </a>
@@ -255,7 +322,7 @@ export function AppShell({ bootstrap }: { bootstrap: BootstrapResponse }) {
           </span>
           <span className={styles.contextItem}>
             <small>赛道</small>
-            <strong>{session?.trackName ?? "待识别"}</strong>
+            <strong>{trackContext.trackName ?? "待选择"}</strong>
           </span>
           <span className={styles.contextItem}>
             <small>车队</small>
@@ -272,15 +339,17 @@ export function AppShell({ bootstrap }: { bootstrap: BootstrapResponse }) {
         </div>
         <div className={styles.topActions}>
           <button
+            id="ai-engineer-toggle"
             type="button"
             className={styles.engineerButton}
             onClick={toggleEngineer}
-            aria-label="切换工程师面板"
+            aria-label={collapsed ? "打开 AI 工程师" : "关闭 AI 工程师"}
             aria-expanded={!collapsed}
+            aria-controls="engineer-panel"
             title={collapsed ? "打开工程师面板" : "关闭工程师面板"}
           >
             <Icon name="engineer" size={17} />
-            <span>工程师</span>
+            <span>AI 工程师</span>
           </button>
           <span className={styles.connection}>
             <TelemetryStatusPill status={telemetry} support={support} />
@@ -302,7 +371,7 @@ export function AppShell({ bootstrap }: { bootstrap: BootstrapResponse }) {
                 {completedRace.trackName} · {completedRace.sessionType} 已归档；实时画面保留，不会强制跳转。
               </span>
               <div className={styles.raceBannerActions}>
-                <Link to="/history" className="button button-primary">
+                <Link to="/data?section=records&view=history" className="button button-primary">
                   查看复盘
                 </Link>
                 <button
@@ -329,7 +398,7 @@ export function AppShell({ bootstrap }: { bootstrap: BootstrapResponse }) {
                 比赛已开始（{startPrompt}）。自动切换实时视图已关闭，当前停留在原页面；可手动进入实时视图。
               </span>
               <div className={styles.raceBannerActions}>
-                <Link to="/" className="button button-primary">
+                <Link to="/live" className="button button-primary">
                   进入实时视图
                 </Link>
                 <button type="button" className="button button-secondary" onClick={() => setStartPrompt(null)}>
@@ -342,7 +411,29 @@ export function AppShell({ bootstrap }: { bootstrap: BootstrapResponse }) {
             <Route
               path="/"
               element={
-                <DashboardPage
+                <OverviewPage
+                  bootstrap={bootstrap}
+                  telemetry={telemetry}
+                  telemetrySupport={support}
+                />
+              }
+            />
+            <Route
+              path="/setup"
+              element={<SetupPage isHost={bootstrap.isHost} csrfToken={bootstrap.csrfToken} game={telemetry.game} />}
+            />
+            <Route
+              path="/tracks"
+              element={<TracksPage game={telemetry.game} telemetry={telemetry} telemetrySupport={support} />}
+            />
+            <Route
+              path="/plan"
+              element={<PlanPage isHost={bootstrap.isHost} csrfToken={bootstrap.csrfToken} game={telemetry.game} />}
+            />
+            <Route
+              path="/live"
+              element={
+                <LivePage
                   isHost={bootstrap.isHost}
                   csrfToken={bootstrap.csrfToken}
                   telemetry={telemetry}
@@ -350,20 +441,21 @@ export function AppShell({ bootstrap }: { bootstrap: BootstrapResponse }) {
                 />
               }
             />
-            <Route path="/prepare" element={<PreparePage isHost={bootstrap.isHost} csrfToken={bootstrap.csrfToken} />} />
-            <Route path="/history" element={<HistoryPage isHost={bootstrap.isHost} csrfToken={bootstrap.csrfToken} />} />
-            <Route path="/profile" element={<ProfilePage isHost={bootstrap.isHost} csrfToken={bootstrap.csrfToken} />} />
-            <Route path="/garage" element={<GaragePage isHost={bootstrap.isHost} csrfToken={bootstrap.csrfToken} />} />
-            <Route path="/settings" element={<SettingsPage bootstrap={bootstrap} />} />
-            <Route path="/records" element={<RecordsPage isHost={bootstrap.isHost} />} />
+            <Route path="/data" element={<DataPage bootstrap={bootstrap} />} />
+            <Route path="/help" element={<HelpPage bootstrap={bootstrap} />} />
+            <Route path="/dashboard" element={<SimpleRedirect to="/" />} />
+            <Route path="/prepare" element={<PrepareRedirect />} />
+            <Route path="/history" element={<RecordsRedirect view="history" />} />
+            <Route path="/history/*" element={<RecordsRedirect view="history" />} />
+            <Route path="/garage" element={<RecordsRedirect view="garage" />} />
+            <Route path="/profile" element={<RecordsRedirect view="profile" />} />
+            <Route path="/records" element={<RecordsRedirect view="ai-records" />} />
+            <Route path="/settings" element={<SettingsRedirect isHost={bootstrap.isHost} />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </div>
       </main>
 
-      {!collapsed && (
-        <div className={styles.engineerBackdrop} aria-hidden="true" onClick={toggleEngineer} />
-      )}
       <EngineerPanel csrfToken={bootstrap.csrfToken} isHost={bootstrap.isHost} />
 
       <nav className={styles.bottomNav} aria-label="移动端主导航">

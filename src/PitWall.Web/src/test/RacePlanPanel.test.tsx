@@ -44,7 +44,7 @@ function planVersion(overrides: Partial<RacePlanVersionDto> = {}): RacePlanVersi
   };
 }
 
-describe("驾驶台比赛实时计划", () => {
+describe("实时页比赛实时计划", () => {
   it("展示当前计划、依据与读数，并可重新评估、锁定/解除锁定与恢复旧版", async () => {
     const api = new FakePitWallApi({ isHost: true, confirmed: true });
     const current = planVersion({
@@ -80,7 +80,7 @@ describe("驾驶台比赛实时计划", () => {
         "基于旧/过期条件：就绪方案引用的策略版本 v2 已不是车库最新版本（最新 v3）；当前计划仍基于该版本显示，未自动重算或覆盖。",
       ],
     };
-    const { user } = renderApp("/");
+    const { user } = renderApp("/live");
     const panel = await screen.findByRole("region", { name: "比赛实时计划" });
 
     const planHeading = await within(panel).findByRole("heading", { level: 3, name: "按计划继续" });
@@ -160,13 +160,16 @@ describe("驾驶台比赛实时计划", () => {
     expect(api.racePlan.current?.lockedFields).toEqual([]);
   });
 
-  it("未就绪时显示原因与备战入口", async () => {
+  it("未就绪时显示原因与计划就绪检查入口", async () => {
     new FakePitWallApi({ isHost: true, confirmed: true });
-    renderApp("/");
+    renderApp("/live");
     const panel = await screen.findByRole("region", { name: "比赛实时计划" });
     expect(await within(panel).findByText("实时计划尚未就绪")).toBeVisible();
     expect(within(panel).getByText("尚未开始接收游戏数据；实时计划等待有效数据。")).toBeVisible();
-    expect(within(panel).getByRole("link", { name: "前往备战并保存就绪方案" })).toHaveAttribute("href", "/prepare");
+    expect(within(panel).getByRole("link", { name: "前往计划页检查并保存就绪方案" })).toHaveAttribute(
+      "href",
+      "/plan?view=readiness",
+    );
     expect(within(panel).queryByRole("button", { name: "重新评估" })).not.toBeInTheDocument();
     expect(within(panel).queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
   });
@@ -204,7 +207,7 @@ describe("驾驶台比赛实时计划", () => {
       createdNewVersion: false,
       notes: [],
     };
-    const { user } = renderApp("/");
+    const { user } = renderApp("/live");
     const panel = await screen.findByRole("region", { name: "比赛实时计划" });
     expect(
       await within(panel).findByRole("heading", { level: 3, name: "轮胎年龄超出计划：建议提前进站" }),
@@ -267,7 +270,7 @@ describe("驾驶台比赛实时计划", () => {
       createdNewVersion: false,
       notes: [],
     };
-    const { user } = renderApp("/");
+    const { user } = renderApp("/live");
     const panel = await screen.findByRole("region", { name: "比赛实时计划" });
     await within(panel).findByRole("heading", { level: 3, name: "轮胎年龄超出计划：建议提前进站" });
 

@@ -4,12 +4,14 @@
   --workspace: #0a0e11;
   --panel: #0e1418;
   --panel-raised: #121a1f;
+  --surface: var(--panel);
   --border: #24313a;
   --border-strong: #34434e;
   --accent: #e10600;
   --accent-bright: #ff3b30;
   --ok: #24d17e;
   --warn: #f5a524;
+  --warning: var(--warn);
   --info: #2dd4e8;
   --manual: #a78bfa;
   --text: #edf3f7;

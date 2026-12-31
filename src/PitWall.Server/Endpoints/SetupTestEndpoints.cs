@@ -52,7 +52,9 @@ public static class SetupTestEndpoints
                 source.IsWet,
                 source.Orientation,
                 ObjectiveOf(source),
-                source.Suggestions.ToDictionary(item => item.Parameter.ToString(), item => item.Value));
+                source.Suggestions
+                    .Where(item => item.Value is not null)
+                    .ToDictionary(item => item.Parameter.ToString(), item => item.Value!.Value));
             var now = clock.UtcNow;
             var record = new SetupTestRecordDto(
                 Guid.CreateVersion7().ToString("N"),
@@ -133,6 +135,7 @@ public static class SetupTestEndpoints
             !Enum.IsDefined(request.Weather) ||
             string.IsNullOrWhiteSpace(request.SetupVersionId) ||
             string.IsNullOrWhiteSpace(request.TrackName) ||
+            !TrackCatalog.IsCatalogTrack(request.Game, request.TrackName) ||
             request.LapTimeMs == 0 ||
             request.LapTimeMs > 3_600_000 ||
             request.FeedbackBalance is < -2 or > 2 ||

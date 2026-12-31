@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 1,
+  "contracts": [
+    {
+      "id": "AI-ENTRY-BOOTSTRAP",
+      "sources": ["AGENTS.md", "PitWall · F1/AGENTS.md"],
+      "invariant": "AI 入口只保留验证命令和规则注册位置；全部 AI 文本必须登记，规则不得重新写回入口文件。",
+      "checks": [
+        { "kind": "lint", "id": "ai-entry-bootstrap" },
+        { "kind": "lint", "id": "documents-inventory" }
+      ]
+    },
+    {
+      "id": "VERSION-SINGLE-SOURCE",
+      "sources": ["PitWall · F1/docs/verification/1.1.0/版本1.1.0与文档更新记录.md"],
+      "invariant": "项目版本在产品常量、构建属性、前端包、端到端包、打包脚本默认值和桌面清单中保持一致。",
+      "checks": [
+        { "kind": "lint", "id": "version-single-source" }
+      ],
+      "types": [
+        { "file": "src/PitWall.Core/DisclaimerCatalog.cs", "symbol": "AppVersion" }
+      ]
+    },
+    {
+      "id": "ARCH-CATALOG-TRACK-SEPARATION",
+      "sources": [
+        "PitWall · F1/docs/adr/0002-110-domain-and-gate-boundaries.md",
+        "PitWall · F1/docs/adr/0005-track-directory-and-model-characteristics.md"
+      ],
+      "invariant": "产品赛道目录位于 Engine，遥测原始映射位于 Telemetry，两者不得互相项目引用。",
+      "checks": [
+        { "kind": "lint", "id": "architecture-catalog-separation" }
+      ],
+      "types": [
+        { "file": "src/PitWall.Engine/TrackCatalog.cs", "symbol": "record TrackDefinition" }
+      ]
+    },
+    {
+      "id": "SETUP-UNIFIED-21",
+      "sources": [
+        "PitWall · F1/GLOSSARY.md",
+        "PitWall · F1/docs/adr/0004-unified-f1-setup-catalog.md",
+        "各版本产品需求文档 PRD/PitWall · F1 工程师台 1.1.0 产品需求文档 (PRD)（第二版）.md"
+      ],
+      "invariant": "F1 23、F1 24、F1 25 共用同一版 21 项目录，名称、单位、范围和步进一致；档位未实机核对；四轮胎压为四个独立字段，旧汇总字段不存在。",
+      "types": [
+        { "file": "src/PitWall.Engine/GameCatalog.cs", "symbol": "record SetupParameterDefinition" },
+        { "file": "src/PitWall.Engine/GameCatalog.cs", "symbol": "record GameSetupCatalog" },
+        { "file": "src/PitWall.Engine/GameCatalog.cs", "symbol": "static class GameCatalog" },
+        { "file": "src/PitWall.Engine/GameCatalog.cs", "symbol": "enum SetupParameter" }
+      ],
+      "checks": [
+        { "kind": "dotnet-test", "file": "tests/PitWall.Engine.Tests/SetupEngineTests.cs", "symbol": "Catalog_is_unified_for_every_f1_game_with_21_fields_and_explicit_units" },
+        { "kind": "dotnet-test", "file": "tests/PitWall.Engine.Tests/SetupEngineTests.cs", "symbol": "Unified_catalog_boundaries_follow_legal_step_values" },
+        { "kind": "web-test", "file": "src/PitWall.Web/src/test/SetupSliders.test.tsx", "symbol": "始终显示 21 行滑条" }
+      ]
+    },
+    {
+      "id": "SETUP-LOCKS-MODEL-COVERAGE",
+      "sources": [
+        "PitWall · F1/GLOSSARY.md",
+        "PitWall · F1/docs/adr/0004-unified-f1-setup-catalog.md",
+        "各版本产品需求文档 PRD/PitWall · F1 工程师台 1.1.0 产品需求文档 (PRD)（第二版）.md"
+      ],
+      "invariant": "模型只覆盖 9 项并对 12 项明确未覆盖；锁定值独立保留，推荐不覆盖锁定值，四轮胎压互不联动。",
+      "types": [
+        { "file": "src/PitWall.Engine/SetupModelEngine.cs", "symbol": "static class SetupModelEngine" },
+        { "file": "src/PitWall.Engine/SetupModelEngine.cs", "symbol": "record SetupModelInput" },
+        { "file": "src/PitWall.Engine/SetupModelEngine.cs", "symbol": "record SetupModelResult" }
+      ],
+      "checks": [
+        { "kind": "dotnet-test", "file": "tests/PitWall.Engine.Tests/SetupEngineTests.cs", "symbol": "New_fields_are_explicitly_uncovered_and_the_ui_never_receives_invented_values" },
+        { "kind": "dotnet-test", "file": "tests/PitWall.Engine.Tests/SetupEngineTests.cs", "symbol": "Multiple_locks_are_preserved_independently_in_the_same_generation" },
+        { "kind": "web-test", "file": "src/PitWall.Web/src/test/SetupSliders.test.tsx", "symbol": "逐行可同时锁定多项" },
+        { "kind": "web-test", "file": "src/PitWall.Web/src/test/SetupSliders.test.tsx", "symbol": "四轮胎压是四个独立输入" }
+      ]
+    },
+    {
+      "id": "SETUP-LEGACY-CLEANUP",
+      "sources": [
+        "PitWall · F1/GLOSSARY.md",
+        "PitWall · F1/docs/adr/0004-unified-f1-setup-catalog.md"
+      ],
+      "invariant": "启动清理删除旧 11 项调校记录并清理引用，保留当前 21 项与无关数据，且重复执行幂等。",
+      "types": [
+        { "file": "src/PitWall.Storage/LegacySetupDataCleaner.cs", "symbol": "class LegacySetupDataCleaner" }
+      ],
+      "checks": [
+        { "kind": "dotnet-test", "file": "tests/PitWall.Telemetry.Tests/LegacySetupDataCleanerTests.cs", "symbol": "Cleanup_deletes_old_11_field_records_and_keeps_current_21_field_records" },
+        { "kind": "dotnet-test", "file": "tests/PitWall.Telemetry.Tests/LegacySetupDataCleanerTests.cs", "symbol": "Cleanup_is_idempotent_and_does_not_touch_a_fresh_directory" }
+      ]
+    },
+    {
+      "id": "TRACK-F123-AND-LEGACY-CATALOG",
+      "sources": [
+        "PitWall · F1/GLOSSARY.md",
+        "PitWall · F1/docs/adr/0005-track-directory-and-model-characteristics.md",
+        "各版本产品需求文档 PRD/PitWall · F1 工程师台 1.1.0 产品需求文档 (PRD)（第二版）.md"
+      ],
+      "invariant": "F1 23 产品目录恰为 26 条含 3 条附加赛道且无短布局；F1 24、F1 25 保留 6 条既有名单，不继承 F1 23 目录。",
+      "types": [
+        { "file": "src/PitWall.Engine/TrackCatalog.cs", "symbol": "static partial class TrackCatalog" },
+        { "file": "src/PitWall.Engine/TrackCatalog.cs", "symbol": "record TrackDefinition" }
+      ],
+      "checks": [
+        { "kind": "dotnet-test", "file": "tests/PitWall.Engine.Tests/TrackCatalogTests.cs", "symbol": "F1_23_catalog_is_exactly_26_unique_tracks_with_three_additional_entries" },
+        { "kind": "dotnet-test", "file": "tests/PitWall.Engine.Tests/TrackCatalogTests.cs", "symbol": "Other_games_keep_the_legacy_six_name_list_and_do_not_inherit_the_f1_23_catalog" },
+        { "kind": "web-test", "file": "src/PitWall.Web/src/test/G3TrackContext.test.tsx", "symbol": "切换游戏会清空旧游戏不合容的赛道" }
+      ]
+    },
+    {
+      "id": "TRACK-FACTS-MODEL-BASELINE",
+      "sources": [
+        "PitWall · F1/GLOSSARY.md",
+        "PitWall · F1/docs/adr/0005-track-directory-and-model-characteristics.md",
+        "各版本产品需求文档 PRD/PitWall · F1 工程师台 1.1.0 产品需求文档 (PRD)（第二版）.md"
+      ],
+      "invariant": "事实有来源、缺失显示未提供；26 条赛道各具 12 项已标记模型值，弯道分项和等于总弯道数；未核对或缺项的基准不可用，当前可用基准为 0。",
+      "types": [
+        { "file": "src/PitWall.Engine/TrackCatalog.cs", "symbol": "record TrackFactDefinition" },
+        { "file": "src/PitWall.Engine/TrackCatalog.cs", "symbol": "record TrackCharacteristicDefinition" },
+        { "file": "src/PitWall.Engine/TrackCatalog.cs", "symbol": "record TrackBaselineDefinition" },
+        { "file": "src/PitWall.Engine/TrackCatalog.cs", "symbol": "class TrackCatalog" }
+      ],
+      "checks": [
+        { "kind": "dotnet-test", "file": "tests/PitWall.Engine.Tests/TrackCatalogTests.cs", "symbol": "Every_f1_23_track_has_searchable_aliases_and_explicit_fact_or_missing_state" },
+        { "kind": "dotnet-test", "file": "tests/PitWall.Engine.Tests/TrackCatalogTests.cs", "symbol": "All_26_tracks_have_complete_labelled_model_characteristics_for_G5" },
+        { "kind": "dotnet-test", "file": "tests/PitWall.Engine.Tests/TrackCatalogTests.cs", "symbol": "Baselines_require_verified_complete_21_item_values_and_none_are_enabled_today" },
+        { "kind": "web-test", "file": "src/PitWall.Web/src/test/G3TrackContext.test.tsx", "symbol": "经核对基准需先确认带入字段" }
+      ]
+    },
+    {
+      "id": "G1-SHELL-AND-GLOBAL-CHAT",
+      "sources": [
+        "PitWall · F1/GLOSSARY.md",
+        "PitWall · F1/docs/adr/0003-g1-reference-visual-parity.md",
+        "各版本产品需求文档 PRD/PitWall · F1 工程师台 1.1.0 产品需求文档 (PRD)（第二版）.md"
+      ],
+      "invariant": "七个一级页面可切换；全局聊天框切页保持开合与草稿且不重建；远端页面仍不暴露主机分区。",
+      "checks": [
+        { "kind": "web-test", "file": "src/PitWall.Web/src/test/G1Gate.test.tsx", "symbol": "七个一级导航全部存在" },
+        { "kind": "web-test", "file": "src/PitWall.Web/src/test/G1Gate.test.tsx", "symbol": "打开后切换七页保持打开且面板内容与草稿不重建" },
+        { "kind": "web-test", "file": "src/PitWall.Web/src/test/G1Gate.test.tsx", "symbol": "远端数据页只显示记录与车库，不显示主机分区" }
+      ]
+    },
+    {
+      "id": "G3-SHARED-TRACK-CONTEXT",
+      "sources": [
+        "PitWall · F1/GLOSSARY.md",
+        "PitWall · F1/docs/adr/0005-track-directory-and-model-characteristics.md",
+        "各版本产品需求文档 PRD/PitWall · F1 工程师台 1.1.0 产品需求文档 (PRD)（第二版）.md"
+      ],
+      "invariant": "F1 23 的 26 条赛道可搜索；选中的赛道在页面间共享；切游戏按目录兼容性保留或清空；基准载入先确认且不自动保存。",
+      "checks": [
+        { "kind": "web-test", "file": "src/PitWall.Web/src/test/G3TrackContext.test.tsx", "symbol": "26 条主赛道可搜索" },
+        { "kind": "web-test", "file": "src/PitWall.Web/src/test/G3TrackContext.test.tsx", "symbol": "切换游戏会清空旧游戏不合容的赛道" },
+        { "kind": "web-test", "file": "src/PitWall.Web/src/test/G3TrackContext.test.tsx", "symbol": "经核对基准需先确认带入字段" }
+      ]
+    },
+    {
+      "id": "AC-MAP-INTEGRITY",
+      "sources": [
+        "PitWall · F1/docs/verification/1.1.0/AC-task-evidence-map.md",
+        "各版本产品需求文档 PRD/PitWall · F1 工程师台 1.1.0 产品需求文档 (PRD)（第二版）.md"
+      ],
+      "invariant": "1.1.0 验收映射恰有 66 个唯一 AC，各门禁数量为 G1 17、G2 12、G3 7、G4 10、G5 10、G6 10。",
+      "checks": [
+        { "kind": "lint", "id": "acceptance-map-integrity" }
+      ]
+    }
+  ]
+}

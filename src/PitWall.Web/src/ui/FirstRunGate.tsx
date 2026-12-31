@@ -44,7 +44,7 @@ export function FirstRunGate({ bootstrap }: { bootstrap: BootstrapResponse }) {
         <div className={styles.inlineBrand}>
           <BrandMark large />
         </div>
-        <p className={styles.eyebrow}>确认后才会进入驾驶台</p>
+        <p className={styles.eyebrow}>确认后才会进入总览</p>
         <h1 className={styles.title} id="first-run-title">
           使用前须知
         </h1>
@@ -104,4 +104,3 @@ export function FirstRunGate({ bootstrap }: { bootstrap: BootstrapResponse }) {
     </div>
   );
 }
-

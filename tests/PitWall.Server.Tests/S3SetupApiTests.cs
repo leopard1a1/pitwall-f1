@@ -24,6 +24,9 @@ public sealed class S3SetupApiTests
         Assert.Equal(HttpStatusCode.OK, previewResponse.StatusCode);
         Assert.Equal(0, preview!.VersionNumber);
         Assert.Equal("辅助估算，不保证游戏内效果。", preview.Disclaimer);
+        Assert.Equal(21, preview.Suggestions.Count);
+        Assert.Equal(12, preview.Suggestions.Count(item => item.Value is null));
+        Assert.Equal(9, preview.Suggestions.Count(item => item.Value is not null));
         var frontWing = preview.Suggestions.Single(item => item.Parameter == "FrontWing");
         Assert.True(frontWing.Locked);
         Assert.Equal(1m, frontWing.Value);
@@ -102,7 +105,66 @@ public sealed class S3SetupApiTests
         Assert.Equal(HttpStatusCode.OK, generated.StatusCode);
         Assert.Equal(performance.Id, setup!.PerformanceSnapshotId);
         Assert.DoesNotContain(setup.Suggestions, item => item.Reason.Contains("同性能开启，不采用", StringComparison.Ordinal));
-        Assert.All(setup.Suggestions, item => Assert.True(item.Confidence > 0));
+        Assert.All(setup.Suggestions.Where(item => item.Confidence is not null), item => Assert.True(item.Confidence > 0));
+        Assert.All(setup.Suggestions.Where(item => item.Value is null), item => Assert.Null(item.Confidence));
+    }
+
+    [Fact]
+    public async Task Catalog_is_the_same_21_item_catalog_for_all_f1_games_and_is_explicitly_unverified()
+    {
+        await using var host = await ServerTestHost.StartAsync();
+        await host.ConfirmAsync();
+
+        var catalogs = new List<SetupCatalogDto>();
+        foreach (var game in new[] { "F1_23", "F1_24", "F1_25" })
+        {
+            var catalog = await host.Client.GetFromJsonAsync<SetupCatalogDto>(
+                $"/api/v1/setups/catalog?game={game}",
+                PitWallJson.Options);
+            Assert.NotNull(catalog);
+            Assert.Equal(21, catalog.Parameters.Count);
+            Assert.False(catalog.StepsVerified);
+            Assert.Contains("临时步进", catalog.VerificationNote, StringComparison.Ordinal);
+            Assert.Contains(catalog.Parameters, item => item.Name == "右前胎压" && item.Unit == "psi");
+            Assert.Contains(catalog.Parameters, item => item.Name == "前轮垂直倾角" && item.Unit == "°" && item.Decimals == 2);
+            Assert.Contains(catalog.Parameters, item => item.Name == "载油量" && item.Unit == "公斤");
+            Assert.All(catalog.Parameters, item => Assert.False(item.StepsVerified));
+            catalogs.Add(catalog);
+        }
+
+        Assert.Equal(
+            catalogs[0].Parameters.Select(item => (item.Parameter, item.Name, item.Unit, item.Minimum, item.Maximum, item.Step)),
+            catalogs[1].Parameters.Select(item => (item.Parameter, item.Name, item.Unit, item.Minimum, item.Maximum, item.Step)));
+        Assert.Equal(
+            catalogs[0].Parameters.Select(item => (item.Parameter, item.Name, item.Unit, item.Minimum, item.Maximum, item.Step)),
+            catalogs[2].Parameters.Select(item => (item.Parameter, item.Name, item.Unit, item.Minimum, item.Maximum, item.Step)));
+    }
+
+    [Fact]
+    public async Task Server_rejects_illegal_step_values_and_reports_field_and_range()
+    {
+        await using var host = await ServerTestHost.StartAsync();
+        await host.ConfirmAsync();
+        var bootstrap = await host.GetBootstrapAsync();
+        var origin = host.BaseUri.GetLeftPart(UriPartial.Authority);
+
+        var badLock = Request(SamePerformanceState.Enabled) with
+        {
+            LockedValues = new Dictionary<string, decimal> { ["RearSuspension"] = 42m },
+        };
+        var response = await PostAsync(host, bootstrap, origin, "/api/v1/setups/generate", badLock);
+        var error = await HttpTestExtensions.ReadErrorAsync(response);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("SETUP_LOCK_INVALID", error.Code);
+        Assert.Contains("后悬挂", error.Message, StringComparison.Ordinal);
+        Assert.Contains("42", error.Message, StringComparison.Ordinal);
+
+        var badCamber = Request(SamePerformanceState.Enabled) with
+        {
+            LockedValues = new Dictionary<string, decimal> { ["FrontCamber"] = -3.005m },
+        };
+        var camberResponse = await PostAsync(host, bootstrap, origin, "/api/v1/setups/generate", badCamber);
+        Assert.Equal("SETUP_LOCK_INVALID", (await HttpTestExtensions.ReadErrorAsync(camberResponse)).Code);
     }
 
     private static GenerateSetupRequest Request(SamePerformanceState state) =>

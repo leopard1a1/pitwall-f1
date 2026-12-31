@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ApiRequestError } from "../api/client";
 import type {
@@ -39,19 +39,21 @@ function newConversationId(): string {
 function pageLabel(pathname: string): string {
   switch (pathname) {
     case "/":
-      return "驾驶台";
-    case "/prepare":
-      return "备战";
-    case "/history":
-      return "历史";
-    case "/profile":
-      return "我的驾驶";
-    case "/garage":
-      return "车库";
-    case "/settings":
-      return "设置";
+      return "总览";
+    case "/setup":
+      return "调教";
+    case "/tracks":
+      return "赛道";
+    case "/plan":
+      return "计划";
+    case "/live":
+      return "实时";
+    case "/data":
+      return "数据";
+    case "/help":
+      return "声明与帮助";
     default:
-      return pathname.startsWith("/history/") ? "历史" : "工程师面板";
+      return "工程师面板";
   }
 }
 
@@ -272,6 +274,8 @@ export function EngineerPanel({ csrfToken, isHost = false }: { csrfToken: string
   const [actionError, setActionError] = useState<string | null>(null);
   const [trialFormOpen, setTrialFormOpen] = useState(false);
   const [offlineTrial, setOfflineTrial] = useState<StrategyTrialResultDto | null>(null);
+  const panelRef = useRef<HTMLElement | null>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
   const [trialRisk, setTrialRisk] = useState<"" | "Conservative" | "Balanced" | "Aggressive">("");
   const [trialPriority, setTrialPriority] = useState<"" | "Tyres" | "Fuel" | "Balanced">("");
   const [trialLapDelta, setTrialLapDelta] = useState("");
@@ -295,6 +299,55 @@ export function EngineerPanel({ csrfToken, isHost = false }: { csrfToken: string
   const modelLabel = available ? `${stateText} · ${status?.model ?? "未知模型"}` : stateText;
   const errorMessage = messageOf(ask.error) ?? messageOf(runTrial.error);
   const busy = adopt.isPending || ignore.isPending;
+
+  const closePanelAndRestoreFocus = () => {
+    toggleCollapsed();
+    window.requestAnimationFrame(() => {
+      const opener =
+        openerRef.current && document.contains(openerRef.current)
+          ? openerRef.current
+          : document.getElementById("ai-engineer-toggle");
+      if (opener instanceof HTMLElement) {
+        opener.focus();
+      }
+    });
+  };
+
+  useEffect(() => {
+    if (collapsed) {
+      return;
+    }
+
+    const activeBeforeOpen = document.activeElement;
+    if (
+      activeBeforeOpen instanceof HTMLElement &&
+      activeBeforeOpen !== document.body &&
+      activeBeforeOpen.id !== "engineer-panel"
+    ) {
+      openerRef.current = activeBeforeOpen;
+    }
+    panelRef.current?.focus({ preventScroll: true });
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) {
+        return;
+      }
+      const active = document.activeElement;
+      const panel = panelRef.current;
+      if (
+        active instanceof HTMLElement &&
+        active !== document.body &&
+        active.id !== "ai-engineer-toggle" &&
+        active.id !== "engineer-fab" &&
+        !panel?.contains(active)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      closePanelAndRestoreFocus();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [collapsed, toggleCollapsed]);
   const trialNumbers = [trialLapDelta, trialPitDelta, trialFuel, trialRate, trialRateLow, trialRateHigh];
   const trialNumberInvalid = trialNumbers.some(
     (value) => value.trim() !== "" && !Number.isFinite(Number(value)),
@@ -483,6 +536,9 @@ export function EngineerPanel({ csrfToken, isHost = false }: { csrfToken: string
   return (
     <>
       <aside
+        ref={panelRef}
+        id="engineer-panel"
+        tabIndex={-1}
         className={[
           styles.panel,
           collapsed ? styles.collapsed : "",
@@ -493,13 +549,13 @@ export function EngineerPanel({ csrfToken, isHost = false }: { csrfToken: string
           <header className={styles.header}>
             <div>
               <p className={styles.eyebrow}>RACE ENGINEER</p>
-              <h2 className={styles.title}>工程师面板</h2>
+              <h2 className={styles.title} id="engineer-panel-title">工程师面板</h2>
             </div>
             <div className={styles.headerActions}>
               <button
                 type="button"
                 className={styles.iconButton}
-                onClick={toggleCollapsed}
+                onClick={closePanelAndRestoreFocus}
                 aria-label="关闭工程师面板"
                 title="关闭工程师面板"
               >
@@ -532,7 +588,7 @@ export function EngineerPanel({ csrfToken, isHost = false }: { csrfToken: string
                   ? `${status.message ?? "工程师 AI 暂时不可用。"} 画像、调教、策略、损耗、提醒与历史仍由内置算法运行。`
                   : "尚未配置工程师 AI。画像、调教、策略、损耗和提醒都不依赖 AI，仍然可用。"}
               </p>
-              <p>可在“设置 → AI 模型”配置本地或兼容接口。未连接时不提供 AI 聊天输入和语音；保存策略后仍可使用下方内置参数试算。</p>
+              <p>可在“数据 → AI 与语音”配置本地或兼容接口。未连接时不提供 AI 聊天输入和语音；保存策略后仍可使用下方内置参数试算。</p>
               <span className={styles.localBadge}>{status?.state === "Unavailable" ? "暂时降级为内置规则摘要" : "当前为本地离线模式"}</span>
             </div>
           )}
@@ -542,7 +598,7 @@ export function EngineerPanel({ csrfToken, isHost = false }: { csrfToken: string
                 <span>会话 {conversationId.slice(-6)}</span>
                 <div className={styles.toolActions}>
                   {isHost && (
-                    <Link to="/records" className="button button-secondary">
+                    <Link to="/data?section=records&view=ai-records" className="button button-secondary">
                       记录
                     </Link>
                   )}
@@ -564,7 +620,7 @@ export function EngineerPanel({ csrfToken, isHost = false }: { csrfToken: string
                     </button>
                   </>
                 ) : (
-                  <span>未选择已保存策略作为试算基准：先在备战页保存策略版本，再提问即可生成定量试算。</span>
+                  <span>未选择已保存策略作为试算基准：先在计划页保存策略版本，再提问即可生成定量试算。</span>
                 )}
               </div>
               {trialBase && (
@@ -754,7 +810,7 @@ export function EngineerPanel({ csrfToken, isHost = false }: { csrfToken: string
                 </details>
               )}
               {!available && trialBase && offlineTrial && offlineTrial.baseVersionId === trialBase.baseVersionId && (
-                <div className={styles.messages} aria-live="polite">
+                <div className={styles.messages} role="log" aria-live="polite" aria-label="对话消息">
                   <span className="status-pill status-info">内置试算（未调用 AI）</span>
                   <TrialSummary trial={offlineTrial} />
                   <p className={styles.chatEmpty}>
@@ -769,7 +825,7 @@ export function EngineerPanel({ csrfToken, isHost = false }: { csrfToken: string
               )}
               {available && (
                 <>
-              <div className={styles.messages} aria-live="polite">
+              <div className={styles.messages} role="log" aria-live="polite" aria-label="对话消息">
                 {messages.length === 0 && (
                   <div className={styles.chatEmpty}>
                     <p>已连接 {modelLabel}。回答只引用当前事实包，数字由内置算法给出；AI 不直接修改方案。</p>
@@ -842,15 +898,6 @@ export function EngineerPanel({ csrfToken, isHost = false }: { csrfToken: string
         </div>
       </aside>
 
-      <button
-        type="button"
-        className={`${styles.fab} ${collapsed ? "" : styles.fabHidden}`}
-        onClick={toggleCollapsed}
-        aria-label="打开工程师面板"
-        aria-expanded={!collapsed}
-      >
-        <Icon name="engineer" size={23} />
-      </button>
     </>
   );
 }

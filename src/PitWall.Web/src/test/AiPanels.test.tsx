@@ -8,7 +8,7 @@ const canary = "sk-pitwall-frontend-secret-canary-4417";
 describe("工程师 AI 设置与对话", () => {
   it("主机保存外部 AI 配置只写不回显密钥，并显示连接测试结果与外部披露", async () => {
     const api = new FakePitWallApi({ isHost: true, confirmed: true });
-    const { user } = renderApp("/settings?section=ai");
+    const { user } = renderApp("/data?section=ai&view=model");
 
     const mode = await screen.findByLabelText(/服务类型/);
     await user.selectOptions(mode, "External");
@@ -87,7 +87,7 @@ describe("工程师 AI 设置与对话", () => {
       (request) => request.method === "POST" && request.path === "/api/v1/ai/chat",
     );
     expect(sent?.headers.get("X-PitWall-CSRF")).toBe("test-csrf");
-    expect(sent?.body).toMatchObject({ question: "现在能回答吗？", page: "驾驶台" });
+    expect(sent?.body).toMatchObject({ question: "现在能回答吗？", page: "总览" });
     expect((sent?.body as { conversationId?: string }).conversationId).toBeTruthy();
     expect(await screen.findByText("你")).toBeVisible();
 

@@ -8,19 +8,19 @@ export function telemetryPill(
   className: string;
 } {
   if (support && !support.liveTelemetryEnabled) {
-    return { text: "本地方案 · 未启用实时遥测", className: "status-pill status-neutral" };
+    return { text: "该游戏未启用实时遥测", className: "status-pill status-neutral" };
   }
   if (!status.receiving) {
-    return { text: "未开始接收", className: "status-pill status-neutral" };
+    return { text: "已停止", className: "status-pill status-neutral" };
   }
   switch (status.connectionState) {
     case "Connected":
-      return { text: "正常接收", className: "status-pill status-ok" };
+      return { text: "接收中", className: "status-pill status-ok" };
     case "Interrupted":
-      return { text: "中断", className: "status-pill status-error" };
+      return { text: "数据中断", className: "status-pill status-error" };
     case "Waiting":
     default:
-      return { text: "等待数据", className: "status-pill status-warning" };
+      return { text: "监听等待", className: "status-pill status-warning" };
   }
 }
 

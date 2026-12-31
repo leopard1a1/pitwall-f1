@@ -1,21 +1,32 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { SetupTestRecordDto } from "../api/contracts";
 import { FakePitWallApi } from "./fakes";
 import { renderApp } from "./renderApp";
+import { UNIFIED_CATALOG_VERSION, UNIFIED_MODEL_VERSION } from "./setupCatalogFixture";
 
-const currentValues: Array<[string, string]> = [
-  ["前翼", "25"],
-  ["后翼", "25"],
-  ["油门差速", "55"],
-  ["收油差速", "55"],
-  ["前防倾杆", "6"],
-  ["后防倾杆", "6"],
-  ["前离地高度", "6"],
-  ["后离地高度", "6"],
-  ["刹车偏置", "56"],
-  ["前轮胎压", "22.8"],
-  ["后轮胎压", "22.8"],
+const currentValues: Array<[string, number]> = [
+  ["前翼气动设置", 25],
+  ["尾翼气动设置", 25],
+  ["油门差速器调节", 55],
+  ["非油门差速器调节", 55],
+  ["前轮垂直倾角", -3],
+  ["后轮垂直倾角", -1.5],
+  ["前轮前束", 0.05],
+  ["后轮前束", 0.25],
+  ["前悬挂", 40],
+  ["后悬挂", 13],
+  ["前防倾杆", 6],
+  ["后防倾杆", 6],
+  ["前轮车身高度", 40],
+  ["后轮车身高度", 40],
+  ["刹车压力", 100],
+  ["前轮刹车分配", 56],
+  ["右前胎压", 22.7],
+  ["左前胎压", 22.7],
+  ["右后胎压", 20.3],
+  ["左后胎压", 20.3],
+  ["载油量", 20],
 ];
 
 function testRecord(): SetupTestRecordDto {
@@ -28,8 +39,8 @@ function testRecord(): SetupTestRecordDto {
       setupId: "setup-chain-1",
       setupVersionId: "setup-v1",
       versionNumber: 1,
-      catalogVersion: "f1_25-setup-baseline/1",
-      modelVersion: "setup-model/1",
+      catalogVersion: UNIFIED_CATALOG_VERSION,
+      modelVersion: UNIFIED_MODEL_VERSION,
       isWet: false,
       orientation: "Race",
       objective: "RaceBalance",
@@ -57,10 +68,11 @@ describe("调教模型、症状与测试记录", () => {
     await user.selectOptions(await screen.findByLabelText("调教目标"), "TyreManagement");
     await user.click(screen.getByLabelText("低速推头"));
     await user.click(screen.getByLabelText("轮胎过热"));
-    await user.click(screen.getByLabelText("提供当前调教值（11 项完整填写后才会比较变化）"));
+    await screen.findByLabelText("前翼气动设置 当前值");
     for (const [label, value] of currentValues) {
-      const input = screen.getByLabelText(label);
-      await user.type(input, value);
+      const slider = screen.getByLabelText(`${label} 当前值`);
+      fireEvent.pointerDown(slider);
+      fireEvent.change(slider, { target: { value: String(value) } });
     }
 
     await user.click(screen.getByRole("button", { name: "生成调教建议" }));
@@ -76,7 +88,14 @@ describe("调教模型、症状与测试记录", () => {
     expect(generate?.body).toMatchObject({
       objective: "TyreManagement",
       symptoms: ["LowSpeedUndersteer", "TyreOverheating"],
-      currentValues: { FrontWing: 25, RearWing: 25, BrakeBiasPercent: 56, FrontTyrePressurePsi: 22.8 },
+      currentValues: {
+        FrontWing: 25,
+        RearWing: 25,
+        FrontBrakeDistributionPercent: 56,
+        FrontRightTyrePressurePsi: 22.7,
+        RearLeftTyrePressurePsi: 20.3,
+        FuelLoadKg: 20,
+      },
     });
 
     await user.click(screen.getByRole("button", { name: "保存为新版本" }));

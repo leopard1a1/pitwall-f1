@@ -33,7 +33,7 @@ const bootstrap: BootstrapResponse = {
   confirmation: { required: false, confirmed: true, version: "1.0", acceptedAt: null },
   productName: "PitWall",
   subtitle: "test",
-  appVersion: "1.0.1",
+  appVersion: "1.1.0",
   hasProductionBrandAssets: false,
   telemetryGames: [
     {

@@ -10,6 +10,32 @@ public static class SetupEndpoints
 {
     public static void MapSetupEndpoints(this WebApplication app)
     {
+        app.MapGet("/api/v1/setups/catalog", (GameTitle game) =>
+        {
+            var catalog = GameCatalog.For(game);
+            return Results.Ok(new SetupCatalogDto(
+                catalog.Game,
+                catalog.Version,
+                catalog.VerifiedByGameUi,
+                catalog.VerificationNote,
+                catalog.Parameters.Select(definition => new SetupCatalogParameterDto(
+                    definition.Parameter.ToString(),
+                    definition.Group,
+                    definition.Name,
+                    definition.Unit,
+                    definition.Decimals,
+                    definition.Minimum,
+                    definition.Maximum,
+                    definition.Step,
+                    definition.MinimumLabel,
+                    definition.MaximumLabel,
+                    definition.Direction,
+                    definition.Reason,
+                    definition.Tradeoff,
+                    definition.StepsVerified,
+                    definition.StepSource)).ToArray()));
+        });
+
         app.MapPost("/api/v1/setups/generate", async (
             HttpContext context,
             GarageStore garage,
@@ -161,6 +187,15 @@ public static class SetupEndpoints
         SetupTestRecordStore setupTests,
         DateTimeOffset now)
     {
+        if (!TrackCatalog.IsCatalogTrack(request.Game, request.TrackName))
+        {
+            throw new ApiProblemException(
+                400,
+                "TRACK_NOT_IN_CATALOG",
+                "该赛道不在当前游戏的赛道目录中。",
+                "请刷新赛道目录并重新选择当前游戏的赛道，不会把其它游戏的赛道自动带入。");
+        }
+
         if (request.Orientation is not ("Race" or "Qualifying"))
         {
             throw new ApiProblemException(400, "SETUP_ORIENTATION_INVALID", "调教取向只能是 Race 或 Qualifying。", "请选择排位或正赛取向。");
@@ -215,15 +250,13 @@ public static class SetupEndpoints
             foreach (var definition in catalog.Parameters)
             {
                 if (!currentValues.TryGetValue(definition.Parameter, out var value) ||
-                    value < definition.Minimum ||
-                    value > definition.Maximum ||
-                    (value - definition.Minimum) % definition.Step != 0m)
+                    !GameSetupCatalog.IsLegal(definition, value))
                 {
                     throw new ApiProblemException(
                         400,
                         "SETUP_CURRENT_INVALID",
                         $"{definition.Name} 的当前值不在目录范围或步进内。",
-                        "请修正当前调教值，使其符合该游戏目录。");
+                        "请修正当前调教值，使其符合 F1 系列统一 21 项目录。");
                 }
             }
         }

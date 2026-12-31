@@ -10,7 +10,11 @@ export type IconName =
   | "close"
   | "warning"
   | "check"
-  | "data";
+  | "data"
+  | "track"
+  | "strategy"
+  | "live"
+  | "help";
 
 const paths: Record<IconName, string[]> = {
   dashboard: [
@@ -41,6 +45,22 @@ const paths: Record<IconName, string[]> = {
   warning: ["M12 3 2.5 20h19z", "M12 9v5M12 17h.01"],
   check: ["M4 12l5 5L20 6"],
   data: ["M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Z", "M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6", "M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"],
+  track: [
+    "M5 19c-2-3 1-6 3-8s5-5 8-5c3 0 4 2 3 4-1 3-4 4-4 6 0 2 2 3 3 2",
+    "M7 7l10 10",
+  ],
+  strategy: [
+    "M4 5h16v14H4z",
+    "M8 9h8M8 13h5M8 17h8",
+  ],
+  live: [
+    "M3 12h4l2-6 4 12 2-6h6",
+  ],
+  help: [
+    "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z",
+    "M9.5 9a2.5 2.5 0 1 1 4.2 1.8c-1 .8-1.7 1.2-1.7 2.7",
+    "M12 17h.01",
+  ],
 };
 
 interface IconProps {
@@ -70,4 +90,3 @@ export function Icon({ name, size = 20, className }: IconProps) {
     </svg>
   );
 }
-

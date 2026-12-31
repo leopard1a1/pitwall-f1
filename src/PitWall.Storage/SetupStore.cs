@@ -20,9 +20,7 @@ public sealed class SetupStore(DataDirectoryLayout layout, JsonFileStore files)
         }
 
         var catalog = GameCatalog.For(version.Game);
-        if (version.Suggestions.Count != catalog.Parameters.Count ||
-            version.Suggestions.Any(suggestion =>
-                catalog.Parameters.All(definition => definition.Parameter != suggestion.Parameter)))
+        if (version.CatalogVersion != catalog.Version || !MatchesCatalog(version, catalog))
         {
             throw new SessionWriteException("调教版本与游戏调教目录不一致。");
         }
@@ -150,12 +148,55 @@ public sealed class SetupStore(DataDirectoryLayout layout, JsonFileStore files)
 
     private static void ValidateStored(SetupVersion version)
     {
+        var catalog = GameCatalog.For(version.Game);
         if (version.VersionNumber <= 0 ||
             string.IsNullOrWhiteSpace(version.SetupId) ||
-            version.Suggestions.Count != GameCatalog.For(version.Game).Parameters.Count ||
+            version.CatalogVersion != catalog.Version ||
+            !MatchesCatalog(version, catalog) ||
             version.Disclaimer != SetupEngine.FixedDisclaimer)
         {
             throw new SessionWriteException("调教版本文件缺少必要版本信息或免责声明。");
         }
+    }
+
+    private static bool MatchesCatalog(SetupVersion version, GameSetupCatalog catalog)
+    {
+        if (version.Suggestions.Count != catalog.Parameters.Count)
+        {
+            return false;
+        }
+
+        var byParameter = version.Suggestions.ToDictionary(item => item.Parameter);
+        if (byParameter.Count != catalog.Parameters.Count)
+        {
+            return false;
+        }
+
+        foreach (var definition in catalog.Parameters)
+        {
+            if (!byParameter.TryGetValue(definition.Parameter, out var suggestion))
+            {
+                return false;
+            }
+
+            if (suggestion.Name != definition.Name)
+            {
+                return false;
+            }
+
+            if (suggestion.Value is null)
+            {
+                if (SetupModelEngine.IsCovered(definition.Parameter))
+                {
+                    return false;
+                }
+            }
+            else if (!GameSetupCatalog.IsLegal(definition, suggestion.Value.Value))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
